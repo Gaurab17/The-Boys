@@ -30,7 +30,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <AuthProvider>
-          <div className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-100 to-indigo-200">
+          <div className="min-h-screen bg-white">
             <AppLayout>
               {children}
             </AppLayout>

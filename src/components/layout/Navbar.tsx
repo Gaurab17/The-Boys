@@ -28,7 +28,7 @@ export function Navbar({ onProfileClick }: NavbarProps) {
   if (!user) return null
 
   return (
-    <nav className="bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-xl sticky top-0 z-40">
+    <nav className="bg-white border-b border-gray-200 shadow-xl sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-3">
@@ -50,7 +50,7 @@ export function Navbar({ onProfileClick }: NavbarProps) {
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-64 bg-white/95 backdrop-blur-md border border-gray-200 shadow-xl" align="end" forceMount>
+              <DropdownMenuContent className="w-64 bg-white border border-gray-200 shadow-xl" align="end" forceMount>
                 <div className="flex items-center gap-3 p-4 border-b border-gray-100">
                   <Avatar className="h-10 w-10 ring-2 ring-blue-200">
                     <AvatarImage src={user.user_metadata?.avatar_url} alt={user.email || 'User'} />
