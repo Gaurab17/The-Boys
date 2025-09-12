@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { GoogleAuth } from '@/components/auth/GoogleAuth'
 import { CreatePollForm } from '@/components/polls/CreatePollForm'
 import { PollCard } from '@/components/polls/PollCard'
 import { TeamManager } from '@/components/teams/TeamManager'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
+import { Team } from '@/lib/teamDistribution'
 import { distributeTeams, canFormTeams } from '@/lib/teamDistribution'
 import { Plus, Target, BarChart3 } from 'lucide-react'
 
@@ -19,7 +20,7 @@ export default function Home() {
   const [votes, setVotes] = useState<Vote[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [selectedPoll, setSelectedPoll] = useState<Poll | null>(null)
-  const [teams, setTeams] = useState<any[]>([])
+  const [teams, setTeams] = useState<Team[]>([])
 
   useEffect(() => {
     if (user) {
@@ -105,17 +106,8 @@ export default function Home() {
     }
   }
 
-  const handleRegenerateTeams = () => {
-    if (selectedPoll) {
-      const pollVotes = votes.filter(vote => vote.poll_id === selectedPoll.id)
-      if (canFormTeams(pollVotes)) {
-        const generatedTeams = distributeTeams(pollVotes, users)
-        setTeams(generatedTeams)
-      }
-    }
-  }
 
-  const handleTeamsUpdate = (updatedTeams: any[]) => {
+  const handleTeamsUpdate = (updatedTeams: Team[]) => {
     if (updatedTeams.length === 0) {
       // Reset teams - regenerate from votes
       if (selectedPoll) {
@@ -145,7 +137,7 @@ export default function Home() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen flex items-center justify-center bg-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8">
           <GoogleAuth />
         </div>
@@ -195,8 +187,8 @@ export default function Home() {
 
       {/* Polls List */}
       {!selectedPoll && (
-        <div className="space-y-6">
-          <div className="flex items-center gap-3">
+        <div className="space-y-6 max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center">
               <BarChart3 className="h-5 w-5 text-white" />
             </div>
@@ -204,7 +196,7 @@ export default function Home() {
           </div>
 
           {polls.length === 0 ? (
-            <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
+            <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl max-w-md mx-auto">
               <CardContent className="pt-12 pb-12">
                 <div className="text-center text-gray-500">
                   <div className="w-16 h-16 bg-gradient-to-br from-gray-200 to-gray-300 rounded-2xl flex items-center justify-center mx-auto mb-6">
@@ -216,9 +208,9 @@ export default function Home() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="flex flex-wrap justify-center gap-6">
               {polls.map((poll) => (
-                <div key={poll.id} className="space-y-4">
+                <div key={poll.id} className="space-y-4 w-full max-w-md">
                   <PollCard
                     poll={poll}
                     onVoteSubmitted={handleVoteSubmitted}
