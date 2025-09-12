@@ -1,0 +1,286 @@
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Team, TeamMember } from '@/lib/teamDistribution'
+import { Users, Shirt, ArrowRightLeft, RotateCcw } from 'lucide-react'
+
+interface TeamManagerProps {
+  teams: Team[]
+  onTeamsUpdate: (teams: Team[]) => void
+}
+
+export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
+  const [draggedPlayer, setDraggedPlayer] = useState<{ player: TeamMember; sourceTeamId: string } | null>(null)
+  const [swapMode, setSwapMode] = useState(false)
+  const [selectedPlayers, setSelectedPlayers] = useState<{ player: TeamMember; teamId: string }[]>([])
+
+  const handleDragStart = (player: TeamMember, teamId: string) => {
+    setDraggedPlayer({ player, sourceTeamId: teamId })
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+  }
+
+  const handleDrop = (targetTeamId: string) => {
+    if (!draggedPlayer) return
+
+    const { player, sourceTeamId } = draggedPlayer
+
+    if (sourceTeamId === targetTeamId) {
+      setDraggedPlayer(null)
+      return
+    }
+
+    // Move player from source team to target team
+    const updatedTeams = teams.map(team => {
+      if (team.id === sourceTeamId) {
+        return {
+          ...team,
+          players: team.players.filter(p => p.id !== player.id)
+        }
+      }
+      if (team.id === targetTeamId) {
+        return {
+          ...team,
+          players: [...team.players, player]
+        }
+      }
+      return team
+    })
+
+    onTeamsUpdate(updatedTeams)
+    setDraggedPlayer(null)
+  }
+
+  const handleSwapPlayers = () => {
+    if (selectedPlayers.length !== 2) return
+
+    const [player1, player2] = selectedPlayers
+    const updatedTeams = teams.map(team => {
+      if (team.id === player1.teamId) {
+        return {
+          ...team,
+          players: team.players.map(p =>
+            p.id === player1.player.id ? player2.player : p
+          )
+        }
+      }
+      if (team.id === player2.teamId) {
+        return {
+          ...team,
+          players: team.players.map(p =>
+            p.id === player2.player.id ? player1.player : p
+          )
+        }
+      }
+      return team
+    })
+
+    onTeamsUpdate(updatedTeams)
+    setSelectedPlayers([])
+    setSwapMode(false)
+  }
+
+  const handlePlayerSelect = (player: TeamMember, teamId: string) => {
+    if (!swapMode) return
+
+    const isSelected = selectedPlayers.some(p => p.player.id === player.id)
+
+    if (isSelected) {
+      setSelectedPlayers(selectedPlayers.filter(p => p.player.id !== player.id))
+    } else if (selectedPlayers.length < 2) {
+      setSelectedPlayers([...selectedPlayers, { player, teamId }])
+    }
+  }
+
+  const resetTeams = () => {
+    // Reset teams by regenerating from original votes
+    // This will be handled by the parent component
+    setSelectedPlayers([])
+    setSwapMode(false)
+    // Trigger regeneration by clearing teams
+    onTeamsUpdate([])
+  }
+
+  const getPositionColor = (position: string) => {
+    switch (position) {
+      case 'goalkeeper': return 'bg-red-100 text-red-800'
+      case 'defender': return 'bg-blue-100 text-blue-800'
+      case 'midfielder': return 'bg-green-100 text-green-800'
+      case 'forward': return 'bg-yellow-100 text-yellow-800'
+      default: return 'bg-gray-100 text-gray-800'
+    }
+  }
+
+  const getTeamJerseyColor = (teamId: string) => {
+    switch (teamId) {
+      case 'team-1': return 'from-white to-gray-100 border-2 border-gray-300'
+      case 'team-2': return 'from-gray-800 to-black'
+      case 'team-3': return 'from-blue-600 to-blue-700'
+      case 'team-4': return 'from-red-600 to-red-700'
+      case 'team-5': return 'from-green-600 to-green-700'
+      case 'team-6': return 'from-yellow-500 to-yellow-600'
+      case 'team-7': return 'from-purple-600 to-purple-700'
+      case 'team-8': return 'from-pink-600 to-pink-700'
+      default: return 'from-gray-600 to-gray-700'
+    }
+  }
+
+  const getTeamJerseyAccent = (teamId: string) => {
+    switch (teamId) {
+      case 'team-1': return 'ring-gray-300 bg-gray-50'
+      case 'team-2': return 'ring-gray-400 bg-gray-100'
+      case 'team-3': return 'ring-blue-200 bg-blue-50'
+      case 'team-4': return 'ring-red-200 bg-red-50'
+      case 'team-5': return 'ring-green-200 bg-green-50'
+      case 'team-6': return 'ring-yellow-200 bg-yellow-50'
+      case 'team-7': return 'ring-purple-200 bg-purple-50'
+      case 'team-8': return 'ring-pink-200 bg-pink-50'
+      default: return 'ring-gray-200 bg-gray-50'
+    }
+  }
+
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center">
+            <Users className="h-5 w-5 text-white" />
+          </div>
+          <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-blue-800 bg-clip-text text-transparent">Team Management</h2>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button
+            onClick={() => setSwapMode(!swapMode)}
+            variant={swapMode ? "default" : "outline"}
+            size="sm"
+            className={`flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-4 font-semibold transition-all duration-200 ${swapMode
+              ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-lg hover:shadow-xl'
+              : 'border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-300'
+              }`}
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            {swapMode ? 'Cancel Swap' : 'Swap Players'}
+          </Button>
+          <Button
+            onClick={resetTeams}
+            variant="outline"
+            size="sm"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-4 font-semibold border-2 border-orange-200 text-orange-700 hover:bg-orange-50 hover:border-orange-300 transition-all duration-200"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset Teams
+          </Button>
+        </div>
+      </div>
+
+      {swapMode && (
+        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 shadow-lg">
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-purple-600 to-purple-700 rounded-lg flex items-center justify-center">
+                <ArrowRightLeft className="h-4 w-4 text-white" />
+              </div>
+              <h3 className="font-semibold text-purple-800">Swap Mode Active</h3>
+            </div>
+            <p className="text-sm text-purple-700 mb-3">
+              {selectedPlayers.length === 0 && "Select two players to swap between teams"}
+              {selectedPlayers.length === 1 && `Selected: ${selectedPlayers[0].player.name}. Select another player to swap.`}
+              {selectedPlayers.length === 2 && `Ready to swap ${selectedPlayers[0].player.name} and ${selectedPlayers[1].player.name}`}
+            </p>
+            {selectedPlayers.length === 2 && (
+              <Button
+                onClick={handleSwapPlayers}
+                className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-lg hover:shadow-xl transition-all duration-200 font-semibold"
+                size="sm"
+              >
+                Confirm Swap
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {teams.length === 0 ? (
+        <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
+          <CardContent className="pt-12 pb-12">
+            <div className="text-center text-gray-500">
+              <div className="w-16 h-16 bg-gradient-to-br from-gray-200 to-gray-300 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <Users className="h-8 w-8 text-gray-600" />
+              </div>
+              <p className="text-lg font-medium text-gray-700 mb-2">No teams available</p>
+              <p className="text-gray-500">Teams will be generated when there are enough votes and players.</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {teams.map((team, index) => (
+            <Card key={team.id} className="w-full bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-3 text-xl">
+                    <div className={`w-8 h-8 bg-gradient-to-br ${getTeamJerseyColor(team.id)} rounded-lg flex items-center justify-center shadow-lg`}>
+                      <Shirt className={`h-4 w-4 ${team.id === 'team-1' ? 'text-gray-800' : 'text-white'}`} />
+                    </div>
+                    {team.name}
+                  </CardTitle>
+                  <Badge variant="outline" className={`${getTeamJerseyAccent(team.id)} font-semibold`}>
+                    {team.players.length} players
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div
+                  className="space-y-3 min-h-[200px] p-2 border-2 border-dashed border-gray-200 rounded-lg"
+                  onDragOver={handleDragOver}
+                  onDrop={() => handleDrop(team.id)}
+                >
+                  {team.players.map((player, playerIndex) => {
+                    const isSelected = selectedPlayers.some(p => p.player.id === player.id)
+                    return (
+                      <div
+                        key={player.id}
+                        draggable={!swapMode}
+                        onClick={() => handlePlayerSelect(player, team.id)}
+                        className={`flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 ${getTeamJerseyAccent(team.id).split(' ')[1]} rounded-xl border border-gray-100 hover:shadow-md transition-all duration-200 cursor-pointer ${isSelected ? 'ring-2 ring-purple-500 bg-purple-100' : ''
+                          } ${swapMode ? 'cursor-pointer' : 'cursor-move'}`}
+                        onDragStart={() => handleDragStart(player, team.id)}
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`w-10 h-10 bg-gradient-to-br ${getTeamJerseyColor(team.id)} rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 ${getTeamJerseyAccent(team.id).split(' ')[0]} ${team.id === 'team-1' ? 'text-gray-800' : 'text-white'
+                            }`}>
+                            {playerIndex + 1}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-gray-900">{player.name}</div>
+                            <div className="text-sm text-gray-500">{player.email}</div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Badge className={`${getPositionColor(player.position)} font-medium px-3 py-1`}>
+                            {player.position}
+                          </Badge>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {team.players.length === 0 && (
+                    <div className="flex items-center justify-center h-32 text-gray-400">
+                      <p>Drop players here</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
