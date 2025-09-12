@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { Users, CheckCircle, List } from 'lucide-react'
+import Image from 'next/image'
 
 interface PollCardProps {
   poll: Poll
@@ -24,13 +25,7 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
   const [showVotersList, setShowVotersList] = useState(false)
   const { user } = useAuth()
 
-  useEffect(() => {
-    fetchVotes()
-    fetchUsers()
-    checkUserVote()
-  }, [poll.id, user])
-
-  const fetchVotes = async () => {
+  const fetchVotes = useCallback(async () => {
     const { data } = await supabase
       .from('votes')
       .select('*')
@@ -39,20 +34,20 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
     if (data) {
       setVotes(data)
     }
-  }
+  }, [poll.id])
 
-  const fetchUsers = async () => {
-    const { data, error } = await supabase
+  const fetchUsers = useCallback(async () => {
+    const { data } = await supabase
       .from('users')
       .select('*')
 
-    console.log('Fetching users:', { data, error })
+    console.log('Fetching users:', { data })
     if (data) {
       setUsers(data)
     }
-  }
+  }, [])
 
-  const checkUserVote = async () => {
+  const checkUserVote = useCallback(async () => {
     if (!user) return
 
     const { data } = await supabase
@@ -66,7 +61,13 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
       setHasVoted(true)
       setSelectedPosition(data.position)
     }
-  }
+  }, [poll.id, user])
+
+  useEffect(() => {
+    fetchVotes()
+    fetchUsers()
+    checkUserVote()
+  }, [poll.id, user, fetchVotes, fetchUsers, checkUserVote])
 
   const handleVote = async () => {
     if (!user || !selectedPosition) return
@@ -223,9 +224,11 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
                                 <div key={vote.id} className="flex items-center gap-3 p-3 bg-white/50 rounded-lg border border-white/20">
                                   <div className="relative">
                                     {vote.user_avatar ? (
-                                      <img
+                                      <Image
                                         src={vote.user_avatar}
                                         alt={vote.user.name}
+                                        width={40}
+                                        height={40}
                                         className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
                                       />
                                     ) : (
@@ -334,7 +337,7 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
               </Button>
               {hasVoted && (
                 <p className="text-xs text-green-600 text-center font-medium">
-                  ✓ You've voted for {selectedPosition}
+                  ✓ You&apos;ve voted for {selectedPosition}
                 </p>
               )}
             </div>

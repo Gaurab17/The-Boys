@@ -220,7 +220,7 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {teams.map((team, index) => (
+          {teams.map((team) => (
             <Card key={team.id} className="w-full bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">

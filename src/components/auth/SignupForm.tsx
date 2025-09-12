@@ -101,7 +101,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="position">Preferred Position</Label>
-            <Select value={position} onValueChange={(value: any) => setPosition(value)}>
+            <Select value={position} onValueChange={(value: 'goalkeeper' | 'defender' | 'midfielder' | 'forward') => setPosition(value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select your position" />
               </SelectTrigger>
@@ -115,7 +115,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="skill">Skill Level</Label>
-            <Select value={skillLevel} onValueChange={(value: any) => setSkillLevel(value)}>
+            <Select value={skillLevel} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSkillLevel(value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select your skill level" />
               </SelectTrigger>

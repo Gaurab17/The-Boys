@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,16 +24,10 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
   const [success, setSuccess] = useState(false)
   const { user } = useAuth()
 
-  useEffect(() => {
-    if (isOpen && user) {
-      fetchProfile()
-    }
-  }, [isOpen, user])
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     if (!user) return
 
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('users')
       .select('*')
       .eq('id', user.id)
@@ -44,7 +38,13 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
       setPosition(data.position || 'midfielder')
       setSkillLevel(data.skill_level || 'intermediate')
     }
-  }
+  }, [user])
+
+  useEffect(() => {
+    if (isOpen && user) {
+      fetchProfile()
+    }
+  }, [isOpen, user, fetchProfile])
 
   const handleSave = async () => {
     if (!user) return
@@ -104,7 +104,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
 
           <div className="space-y-2">
             <Label htmlFor="position">Preferred Position</Label>
-            <Select value={position} onValueChange={(value: any) => setPosition(value)}>
+            <Select value={position} onValueChange={(value: 'goalkeeper' | 'defender' | 'midfielder' | 'forward') => setPosition(value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select your position" />
               </SelectTrigger>
@@ -119,7 +119,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
 
           <div className="space-y-2">
             <Label htmlFor="skill">Skill Level</Label>
-            <Select value={skillLevel} onValueChange={(value: any) => setSkillLevel(value)}>
+            <Select value={skillLevel} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSkillLevel(value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select your skill level" />
               </SelectTrigger>

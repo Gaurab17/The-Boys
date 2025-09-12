@@ -20,14 +20,14 @@ export function distributeTeams(
   users: User[],
   teamCount: number = 2
 ): Team[] {
-  // Group votes by position
-  const positionGroups = votes.reduce((acc, vote) => {
-    if (!acc[vote.position]) {
-      acc[vote.position] = [];
-    }
-    acc[vote.position].push(vote);
-    return acc;
-  }, {} as Record<string, Vote[]>);
+  // Group votes by position (currently unused but kept for future use)
+  // const positionGroups = votes.reduce((acc, vote) => {
+  //   if (!acc[vote.position]) {
+  //     acc[vote.position] = [];
+  //   }
+  //   acc[vote.position].push(vote);
+  //   return acc;
+  // }, {} as Record<string, Vote[]>);
 
   // Get user details for each vote
   const teamMembers: TeamMember[] = votes.map((vote) => {

@@ -3,7 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Team, TeamMember } from '@/lib/teamDistribution'
+import { Team } from '@/lib/teamDistribution'
 import { Users, Target, Shirt } from 'lucide-react'
 
 interface TeamDisplayProps {
@@ -53,7 +53,7 @@ export function TeamDisplay({ teams, onRegenerate }: TeamDisplayProps) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {teams.map((team, index) => (
+        {teams.map((team) => (
           <Card key={team.id} className="w-full bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl hover:shadow-2xl transition-all duration-300">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
