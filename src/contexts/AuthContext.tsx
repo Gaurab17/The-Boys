@@ -45,7 +45,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: process.env.NODE_ENV === 'production' 
+          ? 'https://the-boys-new.vercel.app/auth/callback'
+          : `${window.location.origin}/auth/callback`,
       },
     })
     return { error }

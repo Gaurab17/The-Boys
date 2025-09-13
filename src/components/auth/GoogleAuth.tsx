@@ -24,7 +24,7 @@ export function GoogleAuth() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4 sm:p-6">
+    <div className="w-full">
       <div className="w-full max-w-sm mx-auto">
         {/* Branding Section */}
         <div className="text-center mb-6 sm:mb-10">

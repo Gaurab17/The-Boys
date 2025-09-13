@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { Users, CheckCircle, List } from 'lucide-react'
-import Image from 'next/image'
 
 interface PollCardProps {
   poll: Poll
@@ -32,6 +32,7 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
       .eq('poll_id', poll.id)
 
     if (data) {
+      console.log('Fetched votes:', data)
       setVotes(data)
     }
   }, [poll.id])
@@ -44,6 +45,10 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
     console.log('Fetching users:', { data })
     if (data) {
       setUsers(data)
+      // Debug avatar URLs
+      data.forEach(user => {
+        console.log(`User ${user.name} (${user.email}) avatar_url:`, user.avatar_url)
+      })
     }
   }, [])
 
@@ -73,6 +78,10 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
     if (!user || !selectedPosition) return
 
     setLoading(true)
+
+    // Debug avatar URL
+    console.log('User metadata:', user.user_metadata)
+    console.log('Avatar URL:', user.user_metadata?.avatar_url)
 
     if (hasVoted) {
       // Update existing vote
@@ -136,7 +145,7 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           },
-          user_avatar: vote.user_avatar || ''
+          user_avatar: vote.user_avatar || user?.avatar_url || ''
         }
       })
   }
@@ -223,25 +232,22 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
                               {voters.map((vote, index) => (
                                 <div key={vote.id} className="flex items-center gap-3 p-3 bg-white/50 rounded-lg border border-white/20">
                                   <div className="relative">
-                                    {vote.user_avatar ? (
-                                      <Image
+                                    <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
+                                      <AvatarImage
                                         src={vote.user_avatar}
-                                        alt={vote.user.name}
-                                        width={40}
-                                        height={40}
-                                        className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
+                                        alt={vote.user_name}
+                                        className="object-cover"
                                       />
-                                    ) : (
-                                      <div className="w-10 h-10 bg-gradient-to-br from-gray-600 to-gray-700 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                                        {vote.user.name.charAt(0).toUpperCase()}
-                                      </div>
-                                    )}
+                                      <AvatarFallback className="bg-gradient-to-br from-gray-600 to-gray-700 text-white font-bold text-sm">
+                                        {vote.user_name.charAt(0).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
                                     <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center text-white font-bold text-xs border-2 border-white">
                                       {index + 1}
                                     </div>
                                   </div>
                                   <div className="flex-1">
-                                    <p className="font-medium text-sm text-gray-900">{vote.user.name}</p>
+                                    <p className="font-medium text-sm text-gray-900">{vote.user_name}</p>
                                   </div>
                                 </div>
                               ))}

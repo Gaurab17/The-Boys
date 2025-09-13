@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { Team } from '@/lib/teamDistribution'
 import { distributeTeams, canFormTeams } from '@/lib/teamDistribution'
-import { Plus, Target, BarChart3 } from 'lucide-react'
+import { Plus, Target, BarChart3, Trash2 } from 'lucide-react'
 
 export default function Home() {
   const { user, loading } = useAuth()
@@ -21,11 +21,13 @@ export default function Home() {
   const [users, setUsers] = useState<User[]>([])
   const [selectedPoll, setSelectedPoll] = useState<Poll | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
 
   useEffect(() => {
     if (user) {
       fetchPolls()
       fetchUsers()
+      fetchCurrentUser()
     }
   }, [user])
 
@@ -95,6 +97,20 @@ export default function Home() {
     }
   }
 
+  const fetchCurrentUser = async () => {
+    if (!user) return
+
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single()
+
+    if (data) {
+      setCurrentUser(data)
+    }
+  }
+
   const handlePollCreated = () => {
     setShowCreatePoll(false)
     fetchPolls()
@@ -103,6 +119,31 @@ export default function Home() {
   const handleVoteSubmitted = () => {
     if (selectedPoll) {
       fetchVotes(selectedPoll.id)
+    }
+  }
+
+  const handleDeletePoll = async (pollId: string) => {
+    if (!currentUser || currentUser.role !== 'ADMIN') {
+      alert('Only admins can delete polls')
+      return
+    }
+
+    if (confirm('Are you sure you want to delete this poll? This action cannot be undone.')) {
+      const { error } = await supabase
+        .from('polls')
+        .delete()
+        .eq('id', pollId)
+
+      if (error) {
+        console.error('Error deleting poll:', error)
+        alert('Failed to delete poll')
+      } else {
+        fetchPolls()
+        if (selectedPoll && selectedPoll.id === pollId) {
+          setSelectedPoll(null)
+          setTeams([])
+        }
+      }
     }
   }
 
@@ -137,8 +178,8 @@ export default function Home() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
+      <div className="h-screen flex items-center justify-center bg-white px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div className="w-full max-w-md">
           <GoogleAuth />
         </div>
       </div>
@@ -155,14 +196,30 @@ export default function Home() {
 
       {/* Quick Actions */}
       <div className="flex justify-center">
-        <Button
-          onClick={() => setShowCreatePoll(true)}
-          className="flex items-center gap-3 h-12 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-md hover:shadow-lg transition-all duration-200 font-semibold"
-          size="lg"
-        >
-          <Plus className="h-4 w-4" />
-          Create New Poll
-        </Button>
+        {polls.length === 0 && currentUser?.role === 'ADMIN' ? (
+          <Button
+            onClick={() => setShowCreatePoll(true)}
+            className="flex items-center gap-3 h-12 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-md hover:shadow-lg transition-all duration-200 font-semibold"
+            size="lg"
+          >
+            <Plus className="h-4 w-4" />
+            Create New Poll
+          </Button>
+        ) : polls.length > 0 && currentUser?.role === 'ADMIN' ? (
+          <div className="flex gap-3">
+            {polls.map((poll) => (
+              <Button
+                key={poll.id}
+                onClick={() => handleDeletePoll(poll.id)}
+                className="flex items-center gap-3 h-12 px-6 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white shadow-md hover:shadow-lg transition-all duration-200 font-semibold"
+                size="lg"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Poll
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Create Poll Modal */}

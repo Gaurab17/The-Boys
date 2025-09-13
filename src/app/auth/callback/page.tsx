@@ -38,6 +38,8 @@ export default function AuthCallback() {
                 name: data.session.user.user_metadata?.full_name || data.session.user.email!.split('@')[0],
                 position: 'midfielder', // Default position
                 skill_level: 'intermediate', // Default skill level
+                avatar_url: data.session.user.user_metadata?.avatar_url || null,
+                role: 'USER', // Default role
               })
 
             if (insertError) {

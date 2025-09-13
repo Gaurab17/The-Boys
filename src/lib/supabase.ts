@@ -12,6 +12,8 @@ export interface User {
   name: string;
   position: "goalkeeper" | "defender" | "midfielder" | "forward";
   skill_level: "beginner" | "intermediate" | "advanced";
+  avatar_url?: string;
+  role: "USER" | "ADMIN";
   created_at: string;
   updated_at: string;
 }
