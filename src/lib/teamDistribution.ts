@@ -1,6 +1,7 @@
-import { Vote, User } from "./supabase";
+import { Vote, User, Team } from "./supabase";
+import { supabase } from "./supabase";
 
-export interface TeamMember {
+export interface TeamMemberUI {
   id: string;
   name: string;
   email: string;
@@ -8,10 +9,10 @@ export interface TeamMember {
   skill_level: "beginner" | "intermediate" | "advanced";
 }
 
-export interface Team {
+export interface TeamUI {
   id: string;
   name: string;
-  players: TeamMember[];
+  players: TeamMemberUI[];
   formation: string;
 }
 
@@ -19,24 +20,16 @@ export function distributeTeams(
   votes: Vote[],
   users: User[],
   teamCount?: number
-): Team[] {
+): TeamUI[] {
   // Calculate optimal team count if not provided
   if (!teamCount) {
     const totalPlayers = votes.length;
     // Each team can have max 5 players, so calculate teams needed
     teamCount = Math.max(2, Math.ceil(totalPlayers / 5)); // At least 2 teams, more if needed
   }
-  // Group votes by position (currently unused but kept for future use)
-  // const positionGroups = votes.reduce((acc, vote) => {
-  //   if (!acc[vote.position]) {
-  //     acc[vote.position] = [];
-  //   }
-  //   acc[vote.position].push(vote);
-  //   return acc;
-  // }, {} as Record<string, Vote[]>);
 
   // Get user details for each vote
-  const teamMembers: TeamMember[] = votes.map((vote) => {
+  const teamMembers: TeamMemberUI[] = votes.map((vote) => {
     const user = users.find((u) => u.id === vote.user_id);
     return {
       id: vote.user_id,
@@ -54,7 +47,7 @@ export function distributeTeams(
   );
 
   // Distribute players to teams
-  const teams: Team[] = Array.from({ length: teamCount }, (_, i) => ({
+  const teams: TeamUI[] = Array.from({ length: teamCount }, (_, i) => ({
     id: `team-${i + 1}`,
     name: `Team ${i + 1}`,
     players: [],
@@ -67,15 +60,14 @@ export function distributeTeams(
     teams[index % teamCount].players.push(gk);
   });
 
-  // Note: Goalkeepers are completely optional in futsal
-  // Any player can play in goal, so teams without dedicated goalkeepers are perfectly fine
+  // Goalkeepers are optional - any player can play in goal
 
   // Distribute other positions with 5-player limit per team
   const otherPositions = ["defender", "midfielder", "forward"];
 
   otherPositions.forEach((position) => {
     const players = teamMembers.filter((m) => m.position === position);
-    players.forEach((player, index) => {
+    players.forEach((player) => {
       // Find the first team that has less than 5 players
       let targetTeamIndex = 0;
       for (let i = 0; i < teams.length; i++) {
@@ -110,25 +102,134 @@ export function getPositionCounts(votes: Vote[]): Record<string, number> {
   }, {} as Record<string, number>);
 }
 
-export function canFormTeams(votes: Vote[], teamCount: number = 2): boolean {
-  const positionCounts = getPositionCounts(votes);
+export function canFormTeams(votes: Vote[]): boolean {
   const totalPlayers = votes.length;
-
-  // Goalkeepers are optional - any player can play in goal in futsal
-  const goalkeepers = positionCounts.goalkeeper || 0;
-  const minPlayersPerTeam = 5; // Need at least 10 players total (5 per team)
-
-  // Calculate team count based on 5 players per team maximum
-  const actualTeamCount = Math.max(2, Math.ceil(totalPlayers / 5)); // At least 2 teams, more if needed
-
-  console.log("Team formation check:", {
-    totalPlayers,
-    goalkeepers,
-    actualTeamCount,
-    maxPlayersPerTeam: 5,
-    canForm: totalPlayers >= 10, // Need at least 10 players total
-  });
-
   // Only requirement is having enough total players - goalkeepers are optional
   return totalPlayers >= 10; // Need at least 10 players total
+}
+
+// Save teams to database - handles team creation and member assignment
+export async function saveTeams(
+  pollId: string,
+  teams: TeamUI[]
+): Promise<Team[]> {
+  try {
+    // Validate input data
+    if (!pollId || !teams || teams.length === 0) {
+      console.error("Invalid input data for saveTeams:", { pollId, teams });
+      return [];
+    }
+
+    // Delete existing teams for this poll to avoid duplicates
+    const { error: deleteError } = await supabase
+      .from("teams")
+      .delete()
+      .eq("poll_id", pollId);
+
+    if (deleteError) {
+      console.error("Error deleting existing teams:", deleteError);
+    }
+
+    const savedTeams: Team[] = [];
+
+    for (const team of teams) {
+      // Validate team data
+      if (!team.name || !team.id) {
+        console.error("Invalid team data:", team);
+        continue;
+      }
+
+      // Create team record
+      const { data: teamData, error: teamError } = await supabase
+        .from("teams")
+        .insert({
+          poll_id: pollId,
+          team_name: team.name,
+          players: team.players.map((p) => p.id), // Store as array of user IDs
+        })
+        .select()
+        .single();
+
+      if (teamError) {
+        console.error("Error creating team:", teamError);
+        console.error("Team data being inserted:", {
+          poll_id: pollId,
+          name: team.name,
+          formation: team.formation,
+        });
+        console.error("Full team object:", team);
+        continue;
+      }
+
+      // Team members are stored as player IDs array in the old structure
+
+      savedTeams.push(teamData);
+    }
+
+    return savedTeams;
+  } catch (error) {
+    console.error("Error saving teams:", error);
+    return [];
+  }
+}
+
+// Load teams from database with member details and position assignments
+export async function loadTeams(pollId: string): Promise<TeamUI[]> {
+  try {
+    const { data: teams, error: teamsError } = await supabase
+      .from("teams")
+      .select("*")
+      .eq("poll_id", pollId)
+      .order("created_at", { ascending: true });
+
+    if (teamsError) {
+      console.error("Error loading teams:", teamsError);
+      return [];
+    }
+
+    if (!teams || teams.length === 0) {
+      return [];
+    }
+
+    // Get all unique player IDs from all teams
+    const allPlayerIds = [
+      ...new Set(teams.flatMap((team) => team.players || [])),
+    ];
+
+    // Fetch user details for all players
+    const { data: users, error: usersError } = await supabase
+      .from("users")
+      .select("*")
+      .in("id", allPlayerIds);
+
+    if (usersError) {
+      console.error("Error loading users:", usersError);
+      return [];
+    }
+
+    // Create a map of user ID to user data
+    const usersMap = (users || []).reduce((acc, user) => {
+      acc[user.id] = user;
+      return acc;
+    }, {} as Record<string, User>);
+
+    return teams.map((team) => ({
+      id: team.id,
+      name: team.team_name,
+      formation: "",
+      players: (team.players || []).map((playerId: string) => {
+        const user = usersMap[playerId];
+        return {
+          id: playerId,
+          name: user?.name || "Unknown",
+          email: user?.email || "",
+          position: user?.position || "midfielder",
+          skill_level: user?.skill_level || "intermediate",
+        };
+      }),
+    }));
+  } catch (error) {
+    console.error("Error loading teams:", error);
+    return [];
+  }
 }

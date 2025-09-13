@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { GoogleAuth } from '@/components/auth/GoogleAuth'
@@ -9,9 +9,9 @@ import { PollCard } from '@/components/polls/PollCard'
 import { TeamManager } from '@/components/teams/TeamManager'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
-import { Team } from '@/lib/teamDistribution'
-import { distributeTeams, canFormTeams } from '@/lib/teamDistribution'
-import { Plus, Target, BarChart3, Trash2 } from 'lucide-react'
+import { TeamUI } from '@/lib/teamDistribution'
+import { distributeTeams, canFormTeams, saveTeams, loadTeams } from '@/lib/teamDistribution'
+import { Plus, Target, BarChart3 } from 'lucide-react'
 
 export default function Home() {
   const { user, loading } = useAuth()
@@ -20,9 +20,24 @@ export default function Home() {
   const [votes, setVotes] = useState<Vote[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [selectedPoll, setSelectedPoll] = useState<Poll | null>(null)
-  const [teams, setTeams] = useState<Team[]>([])
+  const [teams, setTeams] = useState<TeamUI[]>([])
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [pollsLoading, setPollsLoading] = useState(false)
+  const [teamsLoading, setTeamsLoading] = useState(false)
+
+  const fetchCurrentUser = useCallback(async () => {
+    if (!user) return
+
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single()
+
+    if (data) {
+      setCurrentUser(data)
+    }
+  }, [user])
 
   useEffect(() => {
     if (user) {
@@ -30,16 +45,18 @@ export default function Home() {
       fetchUsers()
       fetchCurrentUser()
     }
-  }, [user])
+  }, [user, fetchCurrentUser])
 
   useEffect(() => {
     if (selectedPoll) {
+      setTeamsLoading(true)
       fetchVotes(selectedPoll.id)
     }
   }, [selectedPoll])
 
   useEffect(() => {
     if (votes.length > 0 && users.length > 0 && selectedPoll) {
+      setTeamsLoading(true)
       const pollVotes = votes.filter(vote => vote.poll_id === selectedPoll.id)
       console.log('Team generation check:', {
         totalVotes: votes.length,
@@ -48,20 +65,40 @@ export default function Home() {
         selectedPoll: selectedPoll.id
       })
 
-      if (canFormTeams(pollVotes)) {
-        const generatedTeams = distributeTeams(pollVotes, users)
-        console.log('Generated teams:', generatedTeams)
-        setTeams(generatedTeams)
-      } else {
-        console.log('Cannot form teams - not enough players or goalkeepers')
-        setTeams([])
-      }
+      // First try to load existing teams
+      loadTeams(selectedPoll.id).then(existingTeams => {
+        if (existingTeams.length > 0) {
+          console.log('Loaded existing teams:', existingTeams)
+          setTeams(existingTeams)
+          setTeamsLoading(false)
+        } else if (canFormTeams(pollVotes)) {
+          // Generate new teams if none exist
+          const generatedTeams = distributeTeams(pollVotes, users)
+          console.log('Generated teams:', generatedTeams)
+          setTeams(generatedTeams)
+          // Save the generated teams only if they have valid data
+          if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
+            saveTeams(selectedPoll.id, generatedTeams).catch(error => {
+              console.error('Error saving teams:', error)
+            })
+          }
+          setTeamsLoading(false)
+        } else {
+          console.log('Cannot form teams - not enough players')
+          setTeams([])
+          setTeamsLoading(false)
+        }
+      }).catch(() => {
+        setTeamsLoading(false)
+      })
     } else {
       console.log('Missing data for team generation:', {
         votes: votes.length,
         users: users.length,
         selectedPoll: !!selectedPoll
       })
+      setTeams([])
+      setTeamsLoading(false)
     }
   }, [votes, users, selectedPoll])
 
@@ -100,20 +137,6 @@ export default function Home() {
     }
   }
 
-  const fetchCurrentUser = async () => {
-    if (!user) return
-
-    const { data } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', user.id)
-      .single()
-
-    if (data) {
-      setCurrentUser(data)
-    }
-  }
-
   const handlePollCreated = () => {
     setShowCreatePoll(false)
     fetchPolls()
@@ -125,30 +148,6 @@ export default function Home() {
     }
   }
 
-  const handleDeletePoll = async (pollId: string) => {
-    if (!currentUser || currentUser.role !== 'ADMIN') {
-      alert('Only admins can delete polls')
-      return
-    }
-
-    if (confirm('Are you sure you want to delete this poll? This action cannot be undone.')) {
-      const { error } = await supabase
-        .from('polls')
-        .delete()
-        .eq('id', pollId)
-
-      if (error) {
-        console.error('Error deleting poll:', error)
-        alert('Failed to delete poll')
-      } else {
-        fetchPolls()
-        if (selectedPoll && selectedPoll.id === pollId) {
-          setSelectedPoll(null)
-          setTeams([])
-        }
-      }
-    }
-  }
 
   const handlePollDeleted = () => {
     fetchPolls()
@@ -157,7 +156,7 @@ export default function Home() {
   }
 
 
-  const handleTeamsUpdate = (updatedTeams: Team[]) => {
+  const handleTeamsUpdate = async (updatedTeams: TeamUI[]) => {
     if (updatedTeams.length === 0) {
       // Reset teams - regenerate from votes
       if (selectedPoll) {
@@ -165,12 +164,18 @@ export default function Home() {
         if (canFormTeams(pollVotes)) {
           const generatedTeams = distributeTeams(pollVotes, users)
           setTeams(generatedTeams)
+          // Save the regenerated teams
+          await saveTeams(selectedPoll.id, generatedTeams)
         } else {
           setTeams([])
         }
       }
     } else {
       setTeams(updatedTeams)
+      // Save the updated teams
+      if (selectedPoll) {
+        await saveTeams(selectedPoll.id, updatedTeams)
+      }
     }
   }
 
@@ -315,6 +320,7 @@ export default function Home() {
             teams={teams}
             onTeamsUpdate={handleTeamsUpdate}
             currentUser={currentUser}
+            loading={teamsLoading}
           />
         </div>
       )}

@@ -4,22 +4,23 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Team, TeamMember } from '@/lib/teamDistribution'
+import { TeamUI, TeamMemberUI } from '@/lib/teamDistribution'
 import { User } from '@/lib/supabase'
 import { Users, Shirt, ArrowRightLeft } from 'lucide-react'
 
 interface TeamManagerProps {
-  teams: Team[]
-  onTeamsUpdate: (teams: Team[]) => void
+  teams: TeamUI[]
+  onTeamsUpdate: (teams: TeamUI[]) => void
   currentUser: User | null
+  loading?: boolean
 }
 
-export function TeamManager({ teams, onTeamsUpdate, currentUser }: TeamManagerProps) {
-  const [draggedPlayer, setDraggedPlayer] = useState<{ player: TeamMember; sourceTeamId: string } | null>(null)
+export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false }: TeamManagerProps) {
+  const [draggedPlayer, setDraggedPlayer] = useState<{ player: TeamMemberUI; sourceTeamId: string } | null>(null)
   const [swapMode, setSwapMode] = useState(false)
-  const [selectedPlayers, setSelectedPlayers] = useState<{ player: TeamMember; teamId: string }[]>([])
+  const [selectedPlayers, setSelectedPlayers] = useState<{ player: TeamMemberUI; teamId: string }[]>([])
 
-  const handleDragStart = (player: TeamMember, teamId: string) => {
+  const handleDragStart = (player: TeamMemberUI, teamId: string) => {
     if (currentUser?.role !== 'ADMIN') return
     setDraggedPlayer({ player, sourceTeamId: teamId })
   }
@@ -88,7 +89,7 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser }: TeamManagerPr
     setSwapMode(false)
   }
 
-  const handlePlayerSelect = (player: TeamMember, teamId: string) => {
+  const handlePlayerSelect = (player: TeamMemberUI, teamId: string) => {
     if (!swapMode || currentUser?.role !== 'ADMIN') return
 
     const isSelected = selectedPlayers.some(p => p.player.id === player.id)
@@ -193,7 +194,16 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser }: TeamManagerPr
         </Card>
       )}
 
-      {teams.length === 0 ? (
+      {loading ? (
+        <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
+          <CardContent className="pt-12 pb-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600 font-medium">Generating teams...</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : teams.length === 0 ? (
         <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
           <CardContent className="pt-12 pb-12">
             <div className="text-center text-gray-500">

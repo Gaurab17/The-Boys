@@ -42,7 +42,20 @@ export interface Vote {
 export interface Team {
   id: string;
   poll_id: string;
-  team_name: string;
-  players: string[]; // user IDs
+  name: string;
+  formation?: string;
   created_at: string;
+  updated_at: string;
+}
+
+export interface TeamMember {
+  id: string;
+  team_id: string;
+  user_id: string;
+  position: "goalkeeper" | "defender" | "midfielder" | "forward";
+  created_at: string;
+}
+
+export interface TeamWithMembers extends Team {
+  team_members: (TeamMember & { user: User })[];
 }
