@@ -22,6 +22,7 @@ export default function Home() {
   const [selectedPoll, setSelectedPoll] = useState<Poll | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [pollsLoading, setPollsLoading] = useState(false)
 
   useEffect(() => {
     if (user) {
@@ -66,6 +67,7 @@ export default function Home() {
 
 
   const fetchPolls = async () => {
+    setPollsLoading(true)
     const { data } = await supabase
       .from('polls')
       .select('*')
@@ -74,6 +76,7 @@ export default function Home() {
     if (data) {
       setPolls(data)
     }
+    setPollsLoading(false)
   }
 
   const fetchVotes = async (pollId: string) => {
@@ -244,7 +247,12 @@ export default function Home() {
             <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-blue-800 bg-clip-text text-transparent">Active Polls</h2>
           </div>
 
-          {polls.length === 0 ? (
+          {pollsLoading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600 font-medium">Loading polls...</p>
+            </div>
+          ) : polls.length === 0 ? (
             <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl max-w-md mx-auto">
               <CardContent className="pt-12 pb-12">
                 <div className="text-center text-gray-500">

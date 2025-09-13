@@ -18,8 +18,14 @@ export interface Team {
 export function distributeTeams(
   votes: Vote[],
   users: User[],
-  teamCount: number = 2
+  teamCount?: number
 ): Team[] {
+  // Calculate optimal team count if not provided
+  if (!teamCount) {
+    const totalPlayers = votes.length;
+    // Each team can have max 5 players, so calculate teams needed
+    teamCount = Math.max(2, Math.ceil(totalPlayers / 5)); // At least 2 teams, more if needed
+  }
   // Group votes by position (currently unused but kept for future use)
   // const positionGroups = votes.reduce((acc, vote) => {
   //   if (!acc[vote.position]) {
@@ -55,19 +61,30 @@ export function distributeTeams(
     formation: "",
   }));
 
-  // Distribute goalkeepers first
+  // Distribute goalkeepers first (if any exist)
   const goalkeepers = teamMembers.filter((m) => m.position === "goalkeeper");
   goalkeepers.forEach((gk, index) => {
     teams[index % teamCount].players.push(gk);
   });
 
-  // Distribute other positions
+  // Note: Goalkeepers are completely optional in futsal
+  // Any player can play in goal, so teams without dedicated goalkeepers are perfectly fine
+
+  // Distribute other positions with 5-player limit per team
   const otherPositions = ["defender", "midfielder", "forward"];
 
   otherPositions.forEach((position) => {
     const players = teamMembers.filter((m) => m.position === position);
     players.forEach((player, index) => {
-      teams[index % teamCount].players.push(player);
+      // Find the first team that has less than 5 players
+      let targetTeamIndex = 0;
+      for (let i = 0; i < teams.length; i++) {
+        if (teams[i].players.length < 5) {
+          targetTeamIndex = i;
+          break;
+        }
+      }
+      teams[targetTeamIndex].players.push(player);
     });
   });
 
@@ -97,19 +114,21 @@ export function canFormTeams(votes: Vote[], teamCount: number = 2): boolean {
   const positionCounts = getPositionCounts(votes);
   const totalPlayers = votes.length;
 
-  // Need at least 1 goalkeeper per team for futsal
+  // Goalkeepers are optional - any player can play in goal in futsal
   const goalkeepers = positionCounts.goalkeeper || 0;
   const minPlayersPerTeam = 5; // Need at least 10 players total (5 per team)
+
+  // Calculate team count based on 5 players per team maximum
+  const actualTeamCount = Math.max(2, Math.ceil(totalPlayers / 5)); // At least 2 teams, more if needed
 
   console.log("Team formation check:", {
     totalPlayers,
     goalkeepers,
-    minRequired: teamCount * minPlayersPerTeam,
-    canForm:
-      totalPlayers >= teamCount * minPlayersPerTeam && goalkeepers >= teamCount,
+    actualTeamCount,
+    maxPlayersPerTeam: 5,
+    canForm: totalPlayers >= 10, // Need at least 10 players total
   });
 
-  return (
-    totalPlayers >= teamCount * minPlayersPerTeam && goalkeepers >= teamCount
-  );
+  // Only requirement is having enough total players - goalkeepers are optional
+  return totalPlayers >= 10; // Need at least 10 players total
 }
