@@ -7,6 +7,7 @@ export interface TeamMemberUI {
   email: string;
   position: "goalkeeper" | "defender" | "midfielder" | "forward";
   skill_level: "beginner" | "intermediate" | "advanced";
+  avatar_url?: string;
 }
 
 export interface TeamUI {
@@ -33,10 +34,11 @@ export function distributeTeams(
     const user = users.find((u) => u.id === vote.user_id);
     return {
       id: vote.user_id,
-      name: user?.name || "Unknown",
+      name: user?.name || vote.user_name || "Unknown",
       email: user?.email || "",
       position: vote.position,
       skill_level: user?.skill_level || "intermediate",
+      avatar_url: vote.user_avatar || user?.avatar_url,
     };
   });
 
@@ -207,11 +209,28 @@ export async function loadTeams(pollId: string): Promise<TeamUI[]> {
       return [];
     }
 
+    // Fetch votes to get avatar URLs
+    const { data: votes, error: votesError } = await supabase
+      .from("votes")
+      .select("*")
+      .eq("poll_id", pollId);
+
+    if (votesError) {
+      console.error("Error loading votes:", votesError);
+      return [];
+    }
+
     // Create a map of user ID to user data
     const usersMap = (users || []).reduce((acc, user) => {
       acc[user.id] = user;
       return acc;
     }, {} as Record<string, User>);
+
+    // Create a map of user ID to vote data (for avatar URLs)
+    const votesMap = (votes || []).reduce((acc, vote) => {
+      acc[vote.user_id] = vote;
+      return acc;
+    }, {} as Record<string, Vote>);
 
     return teams.map((team) => ({
       id: team.id,
@@ -219,12 +238,14 @@ export async function loadTeams(pollId: string): Promise<TeamUI[]> {
       formation: "",
       players: (team.players || []).map((playerId: string) => {
         const user = usersMap[playerId];
+        const vote = votesMap[playerId];
         return {
           id: playerId,
-          name: user?.name || "Unknown",
+          name: user?.name || vote?.user_name || "Unknown",
           email: user?.email || "",
-          position: user?.position || "midfielder",
+          position: user?.position || vote?.position || "midfielder",
           skill_level: user?.skill_level || "intermediate",
+          avatar_url: vote?.user_avatar || user?.avatar_url,
         };
       }),
     }));

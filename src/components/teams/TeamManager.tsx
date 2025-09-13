@@ -247,7 +247,7 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                         onDragStart={() => handleDragStart(player, team.id)}
                       >
                         <div className="flex items-center gap-4">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400 text-gray-800 ring-gray-300' :
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 overflow-hidden ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400 text-gray-800 ring-gray-300' :
                             team.name === 'Team 2' ? 'bg-black text-white ring-gray-400' :
                               team.name === 'Team 3' ? 'bg-blue-600 text-white ring-blue-300' :
                                 team.name === 'Team 4' ? 'bg-red-600 text-white ring-red-300' :
@@ -255,7 +255,27 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                                     team.name === 'Team 6' ? 'bg-yellow-500 text-black ring-yellow-300' :
                                       'bg-gray-600 text-white ring-gray-400'
                             }`}>
-                            {playerIndex + 1}
+                            {player.avatar_url ? (
+                              <img
+                                src={player.avatar_url}
+                                alt={player.name}
+                                className="w-full h-full object-cover rounded-full"
+                                onError={(e) => {
+                                  // Hide the broken image and show initials instead
+                                  e.currentTarget.style.display = 'none';
+                                  const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                                  if (fallback) {
+                                    fallback.style.display = 'flex';
+                                  }
+                                }}
+                              />
+                            ) : null}
+                            <span
+                              className="text-xs font-bold"
+                              style={{ display: player.avatar_url ? 'none' : 'flex' }}
+                            >
+                              {player.name.split(' ').map(name => name.charAt(0)).join('').toUpperCase().slice(0, 2)}
+                            </span>
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
