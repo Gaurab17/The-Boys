@@ -3,11 +3,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Team } from '@/lib/teamDistribution'
+import { TeamUI } from '@/lib/teamDistribution'
 import { Users, Target, Shirt } from 'lucide-react'
 
 interface TeamDisplayProps {
-  teams: Team[]
+  teams: TeamUI[]
   onRegenerate?: () => void
 }
 
