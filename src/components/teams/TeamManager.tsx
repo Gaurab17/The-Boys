@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -315,7 +316,7 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                   onDragOver={handleDragOver}
                   onDrop={() => handleDrop(team.id)}
                 >
-                  {team.players.map((player, playerIndex) => {
+                  {team.players.map((player) => {
                     const isSelected = selectedPlayers.some(p => p.player.id === player.id)
                     return (
                       <div
@@ -329,9 +330,11 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                         <div className="flex items-center gap-4">
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 overflow-hidden ${getPlayerAvatarColor(team.id)}`}>
                             {player.avatar_url ? (
-                              <img
+                              <Image
                                 src={player.avatar_url}
                                 alt={player.name}
+                                width={40}
+                                height={40}
                                 className="w-full h-full object-cover rounded-full"
                                 onError={(e) => {
                                   // Hide the broken image and show initials instead

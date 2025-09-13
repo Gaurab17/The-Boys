@@ -10,7 +10,7 @@ import { TeamManager } from '@/components/teams/TeamManager'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { TeamUI } from '@/lib/teamDistribution'
-import { distributeTeams, canFormTeams, saveTeams, loadTeams } from '@/lib/teamDistribution'
+import { distributeTeams, canFormTeams, saveTeams } from '@/lib/teamDistribution'
 import { Plus, Target, BarChart3 } from 'lucide-react'
 
 export default function Home() {
