@@ -147,6 +147,12 @@ export default function Home() {
     }
   }
 
+  const handlePollDeleted = () => {
+    fetchPolls()
+    setSelectedPoll(null)
+    setTeams([])
+  }
+
 
   const handleTeamsUpdate = (updatedTeams: Team[]) => {
     if (updatedTeams.length === 0) {
@@ -196,7 +202,7 @@ export default function Home() {
 
       {/* Quick Actions */}
       <div className="flex justify-center">
-        {polls.length === 0 && currentUser?.role === 'ADMIN' ? (
+        {polls.length === 0 && currentUser?.role === 'ADMIN' && (
           <Button
             onClick={() => setShowCreatePoll(true)}
             className="flex items-center gap-3 h-12 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-md hover:shadow-lg transition-all duration-200 font-semibold"
@@ -205,21 +211,7 @@ export default function Home() {
             <Plus className="h-4 w-4" />
             Create New Poll
           </Button>
-        ) : polls.length > 0 && currentUser?.role === 'ADMIN' ? (
-          <div className="flex gap-3">
-            {polls.map((poll) => (
-              <Button
-                key={poll.id}
-                onClick={() => handleDeletePoll(poll.id)}
-                className="flex items-center gap-3 h-12 px-6 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white shadow-md hover:shadow-lg transition-all duration-200 font-semibold"
-                size="lg"
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete Poll
-              </Button>
-            ))}
-          </div>
-        ) : null}
+        )}
       </div>
 
       {/* Create Poll Modal */}
@@ -271,6 +263,7 @@ export default function Home() {
                   <PollCard
                     poll={poll}
                     onVoteSubmitted={handleVoteSubmitted}
+                    onPollDeleted={handlePollDeleted}
                   />
                   <Button
                     onClick={() => setSelectedPoll(poll)}

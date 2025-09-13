@@ -9,20 +9,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Users, CheckCircle, List } from 'lucide-react'
+import { Users, CheckCircle, List, Trash2 } from 'lucide-react'
 
 interface PollCardProps {
   poll: Poll
   onVoteSubmitted: () => void
+  onPollDeleted?: () => void
 }
 
-export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
+export function PollCard({ poll, onVoteSubmitted, onPollDeleted }: PollCardProps) {
   const [selectedPosition, setSelectedPosition] = useState<string>('')
   const [hasVoted, setHasVoted] = useState(false)
   const [votes, setVotes] = useState<Vote[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(false)
   const [showVotersList, setShowVotersList] = useState(false)
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
   const { user } = useAuth()
 
   const fetchVotes = useCallback(async () => {
@@ -52,6 +54,20 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
     }
   }, [])
 
+  const fetchCurrentUser = useCallback(async () => {
+    if (!user) return
+
+    const { data } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single()
+
+    if (data) {
+      setCurrentUser(data)
+    }
+  }, [user])
+
   const checkUserVote = useCallback(async () => {
     if (!user) return
 
@@ -71,8 +87,9 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
   useEffect(() => {
     fetchVotes()
     fetchUsers()
+    fetchCurrentUser()
     checkUserVote()
-  }, [poll.id, user, fetchVotes, fetchUsers, checkUserVote])
+  }, [poll.id, user, fetchVotes, fetchUsers, fetchCurrentUser, checkUserVote])
 
   const handleVote = async () => {
     if (!user || !selectedPosition) return
@@ -119,6 +136,27 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
     }
 
     setLoading(false)
+  }
+
+  const handleDeletePoll = async () => {
+    if (!currentUser || currentUser.role !== 'ADMIN') {
+      alert('Only admins can delete polls')
+      return
+    }
+
+    if (confirm('Are you sure you want to delete this poll? This action cannot be undone.')) {
+      const { error } = await supabase
+        .from('polls')
+        .delete()
+        .eq('id', poll.id)
+
+      if (error) {
+        console.error('Error deleting poll:', error)
+        alert('Failed to delete poll')
+      } else {
+        onPollDeleted?.()
+      }
+    }
   }
 
   const isExpired = new Date(poll.expires_at) < new Date()
@@ -190,79 +228,92 @@ export function PollCard({ poll, onVoteSubmitted }: PollCardProps) {
           {/* Position Selection */}
           <div className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <Dialog open={showVotersList} onOpenChange={setShowVotersList}>
-                <DialogTrigger asChild>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <Dialog open={showVotersList} onOpenChange={setShowVotersList}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-2 h-9 px-4 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-300 transition-colors text-sm font-medium flex-1 sm:flex-none"
+                    >
+                      <List className="h-4 w-4" />
+                      <span>View Voters</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+
+
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2">
+                        <Users className="h-5 w-5" />
+                        Voters by Position
+                      </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      {['goalkeeper', 'defender', 'midfielder', 'forward'].map((position) => {
+                        const voters = getVotersByPosition(position)
+                        const positionColors = {
+                          goalkeeper: 'bg-red-50 border-red-200',
+                          defender: 'bg-blue-50 border-blue-200',
+                          midfielder: 'bg-green-50 border-green-200',
+                          forward: 'bg-yellow-50 border-yellow-200'
+                        }
+                        return (
+                          <div key={position} className={`p-4 rounded-lg border ${positionColors[position as keyof typeof positionColors]}`}>
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="font-semibold text-lg capitalize">{position}</h3>
+                              <Badge variant="outline" className="bg-white/50">
+                                {voters.length} {voters.length === 1 ? 'voter' : 'voters'}
+                              </Badge>
+                            </div>
+                            {voters.length > 0 ? (
+                              <div className="space-y-2">
+                                {voters.map((vote, index) => (
+                                  <div key={vote.id} className="flex items-center gap-3 p-3 bg-white/50 rounded-lg border border-white/20">
+                                    <div className="relative">
+                                      <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
+                                        <AvatarImage
+                                          src={vote.user_avatar}
+                                          alt={vote.user_name}
+                                          className="object-cover"
+                                        />
+                                        <AvatarFallback className="bg-gradient-to-br from-gray-600 to-gray-700 text-white font-bold text-sm">
+                                          {vote.user_name.charAt(0).toUpperCase()}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center text-white font-bold text-xs border-2 border-white">
+                                        {index + 1}
+                                      </div>
+                                    </div>
+                                    <div className="flex-1">
+                                      <p className="font-medium text-sm text-gray-900">{vote.user_name}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-4">
+                                <p className="text-gray-500 text-sm italic">No votes yet for this position</p>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+                {currentUser?.role === 'ADMIN' && (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-2 h-9 px-4 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-300 transition-colors text-sm font-medium w-full sm:w-auto"
+                    onClick={handleDeletePoll}
+                    className="flex items-center gap-2 h-9 px-4 border-red-200 text-red-700 hover:bg-red-50 hover:border-red-300 transition-colors text-sm font-medium flex-1 sm:flex-none"
                   >
-                    <List className="h-4 w-4" />
-                    <span>View Voters</span>
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete Poll</span>
                   </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-
-
-                  <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5" />
-                      Voters by Position
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    {['goalkeeper', 'defender', 'midfielder', 'forward'].map((position) => {
-                      const voters = getVotersByPosition(position)
-                      const positionColors = {
-                        goalkeeper: 'bg-red-50 border-red-200',
-                        defender: 'bg-blue-50 border-blue-200',
-                        midfielder: 'bg-green-50 border-green-200',
-                        forward: 'bg-yellow-50 border-yellow-200'
-                      }
-                      return (
-                        <div key={position} className={`p-4 rounded-lg border ${positionColors[position as keyof typeof positionColors]}`}>
-                          <div className="flex items-center justify-between mb-3">
-                            <h3 className="font-semibold text-lg capitalize">{position}</h3>
-                            <Badge variant="outline" className="bg-white/50">
-                              {voters.length} {voters.length === 1 ? 'voter' : 'voters'}
-                            </Badge>
-                          </div>
-                          {voters.length > 0 ? (
-                            <div className="space-y-2">
-                              {voters.map((vote, index) => (
-                                <div key={vote.id} className="flex items-center gap-3 p-3 bg-white/50 rounded-lg border border-white/20">
-                                  <div className="relative">
-                                    <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
-                                      <AvatarImage
-                                        src={vote.user_avatar}
-                                        alt={vote.user_name}
-                                        className="object-cover"
-                                      />
-                                      <AvatarFallback className="bg-gradient-to-br from-gray-600 to-gray-700 text-white font-bold text-sm">
-                                        {vote.user_name.charAt(0).toUpperCase()}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center text-white font-bold text-xs border-2 border-white">
-                                      {index + 1}
-                                    </div>
-                                  </div>
-                                  <div className="flex-1">
-                                    <p className="font-medium text-sm text-gray-900">{vote.user_name}</p>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="text-center py-4">
-                              <p className="text-gray-500 text-sm italic">No votes yet for this position</p>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </DialogContent>
-              </Dialog>
+                )}
+              </div>
             </div>
             <div className="w-full space-y-2">
               <div className="flex items-center gap-2 mt-4">
