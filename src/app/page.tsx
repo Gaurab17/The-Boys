@@ -10,7 +10,7 @@ import { TeamManager } from '@/components/teams/TeamManager'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase, Poll, Vote, User } from '@/lib/supabase'
 import { TeamUI } from '@/lib/teamDistribution'
-import { distributeTeams, canFormTeams, saveTeams } from '@/lib/teamDistribution'
+import { distributeTeams, canFormTeams, saveTeams, loadTeams } from '@/lib/teamDistribution'
 import { Plus, Target, BarChart3 } from 'lucide-react'
 
 export default function Home() {
@@ -65,24 +65,50 @@ export default function Home() {
         selectedPoll: selectedPoll.id
       })
 
-      // Always regenerate teams when votes change to handle new votes
-      if (canFormTeams(pollVotes)) {
-        console.log('Regenerating teams with current votes:', pollVotes.length)
-        const generatedTeams = distributeTeams(pollVotes, users)
-        console.log('Generated teams:', generatedTeams)
-        setTeams(generatedTeams)
-        // Save the generated teams only if they have valid data
-        if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
-          saveTeams(selectedPoll.id, generatedTeams).catch(error => {
-            console.error('Error saving teams:', error)
-          })
+      // First try to load existing teams from database
+      loadTeams(selectedPoll.id).then(existingTeams => {
+        if (existingTeams.length > 0) {
+          console.log('Loaded existing teams from database:', existingTeams)
+          setTeams(existingTeams)
+          setTeamsLoading(false)
+        } else if (canFormTeams(pollVotes)) {
+          // Only regenerate teams if no existing teams found
+          console.log('No existing teams found, generating new teams with current votes:', pollVotes.length)
+          const generatedTeams = distributeTeams(pollVotes, users)
+          console.log('Generated teams:', generatedTeams)
+          setTeams(generatedTeams)
+          // Save the generated teams only if they have valid data
+          if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
+            saveTeams(selectedPoll.id, generatedTeams).catch(error => {
+              console.error('Error saving teams:', error)
+            })
+          }
+          setTeamsLoading(false)
+        } else {
+          console.log('Cannot form teams - not enough players')
+          setTeams([])
+          setTeamsLoading(false)
+        }
+      }).catch(error => {
+        console.error('Error loading teams from database:', error)
+        // Fallback to regeneration if loading fails
+        if (canFormTeams(pollVotes)) {
+          console.log('Fallback: Regenerating teams with current votes:', pollVotes.length)
+          const generatedTeams = distributeTeams(pollVotes, users)
+          console.log('Generated teams:', generatedTeams)
+          setTeams(generatedTeams)
+          // Save the generated teams only if they have valid data
+          if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
+            saveTeams(selectedPoll.id, generatedTeams).catch(error => {
+              console.error('Error saving teams:', error)
+            })
+          }
+        } else {
+          console.log('Cannot form teams - not enough players')
+          setTeams([])
         }
         setTeamsLoading(false)
-      } else {
-        console.log('Cannot form teams - not enough players')
-        setTeams([])
-        setTeamsLoading(false)
-      }
+      })
     } else {
       console.log('Missing data for team generation:', {
         votes: votes.length,
