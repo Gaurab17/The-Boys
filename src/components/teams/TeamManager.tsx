@@ -111,19 +111,6 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
     }
   }
 
-  const getTeamJerseyColor = (teamId: string) => {
-    switch (teamId) {
-      case 'team-1': return 'from-white to-gray-100 border-2 border-gray-300'
-      case 'team-2': return 'from-gray-800 to-black'
-      case 'team-3': return 'from-blue-600 to-blue-700'
-      case 'team-4': return 'from-red-600 to-red-700'
-      case 'team-5': return 'from-green-600 to-green-700'
-      case 'team-6': return 'from-yellow-500 to-yellow-600'
-      case 'team-7': return 'from-purple-600 to-purple-700'
-      case 'team-8': return 'from-pink-600 to-pink-700'
-      default: return 'from-gray-600 to-gray-700'
-    }
-  }
 
   const getTeamJerseyAccent = (teamId: string) => {
     switch (teamId) {
@@ -195,14 +182,10 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
       )}
 
       {loading ? (
-        <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
-          <CardContent className="pt-12 pb-12">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600 font-medium">Generating teams...</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 font-medium">Generating teams...</p>
+        </div>
       ) : teams.length === 0 ? (
         <Card className="bg-white/95 backdrop-blur-sm border border-gray-200 shadow-xl">
           <CardContent className="pt-12 pb-12">
@@ -222,8 +205,22 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-3 text-xl">
-                    <div className={`w-8 h-8 bg-gradient-to-br ${getTeamJerseyColor(team.id)} rounded-lg flex items-center justify-center shadow-lg`}>
-                      <Shirt className={`h-4 w-4 ${team.id === 'team-1' ? 'text-gray-800' : 'text-white'}`} />
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-lg ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400' :
+                      team.name === 'Team 2' ? 'bg-black' :
+                        team.name === 'Team 3' ? 'bg-blue-600' :
+                          team.name === 'Team 4' ? 'bg-red-600' :
+                            team.name === 'Team 5' ? 'bg-green-600' :
+                              team.name === 'Team 6' ? 'bg-yellow-500' :
+                                'bg-gray-600'
+                      }`}>
+                      <Shirt className={`h-4 w-4 ${team.name === 'Team 1' ? 'text-gray-800' :
+                        team.name === 'Team 2' ? 'text-white' :
+                          team.name === 'Team 3' ? 'text-white' :
+                            team.name === 'Team 4' ? 'text-white' :
+                              team.name === 'Team 5' ? 'text-white' :
+                                team.name === 'Team 6' ? 'text-black' :
+                                  'text-white'
+                        }`} />
                     </div>
                     {team.name}
                   </CardTitle>
@@ -250,7 +247,13 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                         onDragStart={() => handleDragStart(player, team.id)}
                       >
                         <div className="flex items-center gap-4">
-                          <div className={`w-10 h-10 bg-gradient-to-br ${getTeamJerseyColor(team.id)} rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 ${getTeamJerseyAccent(team.id).split(' ')[0]} ${team.id === 'team-1' ? 'text-gray-800' : 'text-white'
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400 text-gray-800 ring-gray-300' :
+                            team.name === 'Team 2' ? 'bg-black text-white ring-gray-400' :
+                              team.name === 'Team 3' ? 'bg-blue-600 text-white ring-blue-300' :
+                                team.name === 'Team 4' ? 'bg-red-600 text-white ring-red-300' :
+                                  team.name === 'Team 5' ? 'bg-green-600 text-white ring-green-300' :
+                                    team.name === 'Team 6' ? 'bg-yellow-500 text-black ring-yellow-300' :
+                                      'bg-gray-600 text-white ring-gray-400'
                             }`}>
                             {playerIndex + 1}
                           </div>
