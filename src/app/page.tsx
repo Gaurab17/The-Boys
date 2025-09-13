@@ -314,6 +314,7 @@ export default function Home() {
           <TeamManager
             teams={teams}
             onTeamsUpdate={handleTeamsUpdate}
+            currentUser={currentUser}
           />
         </div>
       )}

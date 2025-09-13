@@ -5,19 +5,22 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Team, TeamMember } from '@/lib/teamDistribution'
-import { Users, Shirt, ArrowRightLeft, RotateCcw } from 'lucide-react'
+import { User } from '@/lib/supabase'
+import { Users, Shirt, ArrowRightLeft } from 'lucide-react'
 
 interface TeamManagerProps {
   teams: Team[]
   onTeamsUpdate: (teams: Team[]) => void
+  currentUser: User | null
 }
 
-export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
+export function TeamManager({ teams, onTeamsUpdate, currentUser }: TeamManagerProps) {
   const [draggedPlayer, setDraggedPlayer] = useState<{ player: TeamMember; sourceTeamId: string } | null>(null)
   const [swapMode, setSwapMode] = useState(false)
   const [selectedPlayers, setSelectedPlayers] = useState<{ player: TeamMember; teamId: string }[]>([])
 
   const handleDragStart = (player: TeamMember, teamId: string) => {
+    if (currentUser?.role !== 'ADMIN') return
     setDraggedPlayer({ player, sourceTeamId: teamId })
   }
 
@@ -26,7 +29,7 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
   }
 
   const handleDrop = (targetTeamId: string) => {
-    if (!draggedPlayer) return
+    if (!draggedPlayer || currentUser?.role !== 'ADMIN') return
 
     const { player, sourceTeamId } = draggedPlayer
 
@@ -57,7 +60,7 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
   }
 
   const handleSwapPlayers = () => {
-    if (selectedPlayers.length !== 2) return
+    if (selectedPlayers.length !== 2 || currentUser?.role !== 'ADMIN') return
 
     const [player1, player2] = selectedPlayers
     const updatedTeams = teams.map(team => {
@@ -86,7 +89,7 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
   }
 
   const handlePlayerSelect = (player: TeamMember, teamId: string) => {
-    if (!swapMode) return
+    if (!swapMode || currentUser?.role !== 'ADMIN') return
 
     const isSelected = selectedPlayers.some(p => p.player.id === player.id)
 
@@ -95,15 +98,6 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
     } else if (selectedPlayers.length < 2) {
       setSelectedPlayers([...selectedPlayers, { player, teamId }])
     }
-  }
-
-  const resetTeams = () => {
-    // Reset teams by regenerating from original votes
-    // This will be handled by the parent component
-    setSelectedPlayers([])
-    setSwapMode(false)
-    // Trigger regeneration by clearing teams
-    onTeamsUpdate([])
   }
 
   const getPositionColor = (position: string) => {
@@ -154,29 +148,22 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
           </div>
           <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-700 to-blue-800 bg-clip-text text-transparent">Team Management</h2>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Button
-            onClick={() => setSwapMode(!swapMode)}
-            variant={swapMode ? "default" : "outline"}
-            size="sm"
-            className={`flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-4 font-semibold transition-all duration-200 ${swapMode
-              ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-lg hover:shadow-xl'
-              : 'border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-300'
-              }`}
-          >
-            <ArrowRightLeft className="h-4 w-4" />
-            {swapMode ? 'Cancel Swap' : 'Swap Players'}
-          </Button>
-          <Button
-            onClick={resetTeams}
-            variant="outline"
-            size="sm"
-            className="flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-4 font-semibold border-2 border-orange-200 text-orange-700 hover:bg-orange-50 hover:border-orange-300 transition-all duration-200"
-          >
-            <RotateCcw className="h-4 w-4" />
-            Reset Teams
-          </Button>
-        </div>
+        {currentUser?.role === 'ADMIN' && (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              onClick={() => setSwapMode(!swapMode)}
+              variant={swapMode ? "default" : "outline"}
+              size="sm"
+              className={`flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-4 font-semibold transition-all duration-200 ${swapMode
+                ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-lg hover:shadow-xl'
+                : 'border-2 border-purple-200 text-purple-700 hover:bg-purple-50 hover:border-purple-300'
+                }`}
+            >
+              <ArrowRightLeft className="h-4 w-4" />
+              {swapMode ? 'Cancel Swap' : 'Swap Players'}
+            </Button>
+          </div>
+        )}
       </div>
 
       {swapMode && (
@@ -246,10 +233,10 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
                     return (
                       <div
                         key={player.id}
-                        draggable={!swapMode}
+                        draggable={!swapMode && currentUser?.role === 'ADMIN'}
                         onClick={() => handlePlayerSelect(player, team.id)}
-                        className={`flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 ${getTeamJerseyAccent(team.id).split(' ')[1]} rounded-xl border border-gray-100 hover:shadow-md transition-all duration-200 cursor-pointer ${isSelected ? 'ring-2 ring-purple-500 bg-purple-100' : ''
-                          } ${swapMode ? 'cursor-pointer' : 'cursor-move'}`}
+                        className={`flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 ${getTeamJerseyAccent(team.id).split(' ')[1]} rounded-xl border border-gray-100 hover:shadow-md transition-all duration-200 ${currentUser?.role === 'ADMIN' ? 'cursor-pointer' : 'cursor-default'} ${isSelected ? 'ring-2 ring-purple-500 bg-purple-100' : ''
+                          } ${swapMode ? 'cursor-pointer' : currentUser?.role === 'ADMIN' ? 'cursor-move' : 'cursor-default'}`}
                         onDragStart={() => handleDragStart(player, team.id)}
                       >
                         <div className="flex items-center gap-4">
@@ -257,15 +244,15 @@ export function TeamManager({ teams, onTeamsUpdate }: TeamManagerProps) {
                             }`}>
                             {playerIndex + 1}
                           </div>
-                          <div>
-                            <div className="font-semibold text-gray-900">{player.name}</div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="font-semibold text-gray-900">{player.name}</div>
+                              <Badge className={`${getPositionColor(player.position)} font-medium px-2 py-0.5 text-xs`}>
+                                {player.position}
+                              </Badge>
+                            </div>
                             <div className="text-sm text-gray-500">{player.email}</div>
                           </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Badge className={`${getPositionColor(player.position)} font-medium px-3 py-1`}>
-                            {player.position}
-                          </Badge>
                         </div>
                       </div>
                     )
