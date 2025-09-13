@@ -56,30 +56,32 @@ export function distributeTeams(
     formation: "",
   }));
 
-  // Distribute goalkeepers first (if any exist)
-  const goalkeepers = teamMembers.filter((m) => m.position === "goalkeeper");
-  goalkeepers.forEach((gk, index) => {
-    teams[index % teamCount].players.push(gk);
-  });
+  // Distribute all players to teams with 5-player limit per team
+  teamMembers.forEach((player) => {
+    // Find the team with the fewest players
+    let targetTeamIndex = 0;
+    let minPlayers = teams[0].players.length;
 
-  // Goalkeepers are optional - any player can play in goal
-
-  // Distribute other positions with 5-player limit per team
-  const otherPositions = ["defender", "midfielder", "forward"];
-
-  otherPositions.forEach((position) => {
-    const players = teamMembers.filter((m) => m.position === position);
-    players.forEach((player) => {
-      // Find the first team that has less than 5 players
-      let targetTeamIndex = 0;
-      for (let i = 0; i < teams.length; i++) {
-        if (teams[i].players.length < 5) {
-          targetTeamIndex = i;
-          break;
-        }
+    for (let i = 1; i < teams.length; i++) {
+      if (teams[i].players.length < minPlayers) {
+        minPlayers = teams[i].players.length;
+        targetTeamIndex = i;
       }
-      teams[targetTeamIndex].players.push(player);
-    });
+    }
+
+    // If all teams are full (5 players), create a new team
+    if (minPlayers >= 5) {
+      const newTeamIndex = teams.length;
+      teams.push({
+        id: `team-${newTeamIndex + 1}`,
+        name: `Team ${newTeamIndex + 1}`,
+        players: [],
+        formation: "",
+      });
+      targetTeamIndex = newTeamIndex;
+    }
+
+    teams[targetTeamIndex].players.push(player);
   });
 
   // Set formation based on team size

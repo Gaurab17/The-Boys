@@ -113,17 +113,111 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
 
 
   const getTeamJerseyAccent = (teamId: string) => {
-    switch (teamId) {
-      case 'team-1': return 'ring-gray-300 bg-gray-50'
-      case 'team-2': return 'ring-gray-400 bg-gray-100'
-      case 'team-3': return 'ring-blue-200 bg-blue-50'
-      case 'team-4': return 'ring-red-200 bg-red-50'
-      case 'team-5': return 'ring-green-200 bg-green-50'
-      case 'team-6': return 'ring-yellow-200 bg-yellow-50'
-      case 'team-7': return 'ring-purple-200 bg-purple-50'
-      case 'team-8': return 'ring-pink-200 bg-pink-50'
-      default: return 'ring-gray-200 bg-gray-50'
-    }
+    const teamNumber = parseInt(teamId.split('-')[1]) || 1;
+    const colors = [
+      'ring-gray-300 bg-gray-50',
+      'ring-gray-400 bg-gray-100',
+      'ring-blue-200 bg-blue-50',
+      'ring-red-200 bg-red-50',
+      'ring-green-200 bg-green-50',
+      'ring-yellow-200 bg-yellow-50',
+      'ring-purple-200 bg-purple-50',
+      'ring-pink-200 bg-pink-50',
+      'ring-indigo-200 bg-indigo-50',
+      'ring-orange-200 bg-orange-50',
+      'ring-teal-200 bg-teal-50',
+      'ring-cyan-200 bg-cyan-50',
+      'ring-emerald-200 bg-emerald-50',
+      'ring-rose-200 bg-rose-50',
+      'ring-violet-200 bg-violet-50',
+      'ring-amber-200 bg-amber-50',
+      'ring-lime-200 bg-lime-50',
+      'ring-sky-200 bg-sky-50',
+      'ring-fuchsia-200 bg-fuchsia-50',
+      'ring-slate-200 bg-slate-50'
+    ];
+    return colors[(teamNumber - 1) % colors.length] || 'ring-gray-200 bg-gray-50';
+  }
+
+  const getTeamJerseyColor = (teamId: string) => {
+    const teamNumber = parseInt(teamId.split('-')[1]) || 1;
+    const colors = [
+      'bg-white border-2 border-gray-400',
+      'bg-black',
+      'bg-blue-600',
+      'bg-red-600',
+      'bg-green-600',
+      'bg-yellow-500',
+      'bg-purple-600',
+      'bg-pink-600',
+      'bg-indigo-600',
+      'bg-orange-600',
+      'bg-teal-600',
+      'bg-cyan-600',
+      'bg-emerald-600',
+      'bg-rose-600',
+      'bg-violet-600',
+      'bg-amber-600',
+      'bg-lime-600',
+      'bg-sky-600',
+      'bg-fuchsia-600',
+      'bg-slate-600'
+    ];
+    return colors[(teamNumber - 1) % colors.length] || 'bg-gray-600';
+  }
+
+  const getTeamJerseyTextColor = (teamId: string) => {
+    const teamNumber = parseInt(teamId.split('-')[1]) || 1;
+    const textColors = [
+      'text-gray-800',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-black',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-white',
+      'text-black',
+      'text-black',
+      'text-white',
+      'text-white',
+      'text-white'
+    ];
+    return textColors[(teamNumber - 1) % textColors.length] || 'text-white';
+  }
+
+  const getPlayerAvatarColor = (teamId: string) => {
+    const teamNumber = parseInt(teamId.split('-')[1]) || 1;
+    const colors = [
+      'bg-white border-2 border-gray-400 text-gray-800 ring-gray-300',
+      'bg-black text-white ring-gray-400',
+      'bg-blue-600 text-white ring-blue-300',
+      'bg-red-600 text-white ring-red-300',
+      'bg-green-600 text-white ring-green-300',
+      'bg-yellow-500 text-black ring-yellow-300',
+      'bg-purple-600 text-white ring-purple-300',
+      'bg-pink-600 text-white ring-pink-300',
+      'bg-indigo-600 text-white ring-indigo-300',
+      'bg-orange-600 text-white ring-orange-300',
+      'bg-teal-600 text-white ring-teal-300',
+      'bg-cyan-600 text-white ring-cyan-300',
+      'bg-emerald-600 text-white ring-emerald-300',
+      'bg-rose-600 text-white ring-rose-300',
+      'bg-violet-600 text-white ring-violet-300',
+      'bg-amber-600 text-black ring-amber-300',
+      'bg-lime-600 text-black ring-lime-300',
+      'bg-sky-600 text-white ring-sky-300',
+      'bg-fuchsia-600 text-white ring-fuchsia-300',
+      'bg-slate-600 text-white ring-slate-300'
+    ];
+    return colors[(teamNumber - 1) % colors.length] || 'bg-gray-600 text-white ring-gray-400';
   }
 
 
@@ -205,22 +299,8 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-3 text-xl">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-lg ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400' :
-                      team.name === 'Team 2' ? 'bg-black' :
-                        team.name === 'Team 3' ? 'bg-blue-600' :
-                          team.name === 'Team 4' ? 'bg-red-600' :
-                            team.name === 'Team 5' ? 'bg-green-600' :
-                              team.name === 'Team 6' ? 'bg-yellow-500' :
-                                'bg-gray-600'
-                      }`}>
-                      <Shirt className={`h-4 w-4 ${team.name === 'Team 1' ? 'text-gray-800' :
-                        team.name === 'Team 2' ? 'text-white' :
-                          team.name === 'Team 3' ? 'text-white' :
-                            team.name === 'Team 4' ? 'text-white' :
-                              team.name === 'Team 5' ? 'text-white' :
-                                team.name === 'Team 6' ? 'text-black' :
-                                  'text-white'
-                        }`} />
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-lg ${getTeamJerseyColor(team.id)}`}>
+                      <Shirt className={`h-4 w-4 ${getTeamJerseyTextColor(team.id)}`} />
                     </div>
                     {team.name}
                   </CardTitle>
@@ -247,14 +327,7 @@ export function TeamManager({ teams, onTeamsUpdate, currentUser, loading = false
                         onDragStart={() => handleDragStart(player, team.id)}
                       >
                         <div className="flex items-center gap-4">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 overflow-hidden ${team.name === 'Team 1' ? 'bg-white border-2 border-gray-400 text-gray-800 ring-gray-300' :
-                            team.name === 'Team 2' ? 'bg-black text-white ring-gray-400' :
-                              team.name === 'Team 3' ? 'bg-blue-600 text-white ring-blue-300' :
-                                team.name === 'Team 4' ? 'bg-red-600 text-white ring-red-300' :
-                                  team.name === 'Team 5' ? 'bg-green-600 text-white ring-green-300' :
-                                    team.name === 'Team 6' ? 'bg-yellow-500 text-black ring-yellow-300' :
-                                      'bg-gray-600 text-white ring-gray-400'
-                            }`}>
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-lg ring-2 overflow-hidden ${getPlayerAvatarColor(team.id)}`}>
                             {player.avatar_url ? (
                               <img
                                 src={player.avatar_url}

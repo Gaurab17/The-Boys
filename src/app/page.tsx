@@ -65,32 +65,24 @@ export default function Home() {
         selectedPoll: selectedPoll.id
       })
 
-      // First try to load existing teams
-      loadTeams(selectedPoll.id).then(existingTeams => {
-        if (existingTeams.length > 0) {
-          console.log('Loaded existing teams:', existingTeams)
-          setTeams(existingTeams)
-          setTeamsLoading(false)
-        } else if (canFormTeams(pollVotes)) {
-          // Generate new teams if none exist
-          const generatedTeams = distributeTeams(pollVotes, users)
-          console.log('Generated teams:', generatedTeams)
-          setTeams(generatedTeams)
-          // Save the generated teams only if they have valid data
-          if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
-            saveTeams(selectedPoll.id, generatedTeams).catch(error => {
-              console.error('Error saving teams:', error)
-            })
-          }
-          setTeamsLoading(false)
-        } else {
-          console.log('Cannot form teams - not enough players')
-          setTeams([])
-          setTeamsLoading(false)
+      // Always regenerate teams when votes change to handle new votes
+      if (canFormTeams(pollVotes)) {
+        console.log('Regenerating teams with current votes:', pollVotes.length)
+        const generatedTeams = distributeTeams(pollVotes, users)
+        console.log('Generated teams:', generatedTeams)
+        setTeams(generatedTeams)
+        // Save the generated teams only if they have valid data
+        if (generatedTeams.length > 0 && generatedTeams.every(team => team.players.length > 0)) {
+          saveTeams(selectedPoll.id, generatedTeams).catch(error => {
+            console.error('Error saving teams:', error)
+          })
         }
-      }).catch(() => {
         setTeamsLoading(false)
-      })
+      } else {
+        console.log('Cannot form teams - not enough players')
+        setTeams([])
+        setTeamsLoading(false)
+      }
     } else {
       console.log('Missing data for team generation:', {
         votes: votes.length,
