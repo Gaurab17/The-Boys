@@ -12,7 +12,6 @@ lerna-debug.log*
 .env.development.local
 .env.test.local
 .env.production.local
-.env.example
 
 # Next.js
 .next/
@@ -130,18 +129,6 @@ temp/
 
 # Supabase
 .supabase/
-
-# SQL files (remove if you don't want to track them)
-*.sql
-
-# Test files
-__tests__/
-*.test.js
-*.test.ts
-*.test.tsx
-*.spec.js
-*.spec.ts
-*.spec.tsx
 
 # Storybook
 .storybook/
