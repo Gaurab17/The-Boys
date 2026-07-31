@@ -112,11 +112,18 @@ export function CreatePollForm({ onPollCreated }: CreatePollFormProps) {
         />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600"
+        >
           {error}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button
+        type="submit"
+        disabled={pending}
+        className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+      >
         {pending ? "Creating..." : "Create poll"}
       </Button>
     </form>

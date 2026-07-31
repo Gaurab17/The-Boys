@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { LogOut, User } from "lucide-react";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, LogOut } from "lucide-react";
 
 interface NavbarProps {
   onProfileClick: () => void;
@@ -33,79 +34,71 @@ export function Navbar({ onProfileClick }: NavbarProps) {
 
   if (!user) return null;
 
-  return (
-    <nav className="sticky top-0 z-40 border-b border-gray-200 bg-white shadow-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-blue-700 shadow-lg">
-              <span className="text-lg font-bold text-white">⚽</span>
-            </div>
-            <span className="bg-linear-to-r from-blue-700 to-blue-800 bg-clip-text text-xl font-bold text-transparent">
-              The Boys
-            </span>
-          </div>
+  const displayName =
+    user.user_metadata?.full_name || user.email?.split("@")[0] || "User";
 
-          <div className="flex items-center">
-            <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="relative h-10 w-10 rounded-full transition-all duration-200 hover:bg-blue-50"
-                >
-                  <Avatar className="h-9 w-9 ring-2 ring-blue-200">
-                    <AvatarImage
-                      src={user.user_metadata?.avatar_url}
-                      alt={user.email || "User"}
-                    />
-                    <AvatarFallback className="bg-linear-to-br from-blue-500 to-blue-600 font-semibold text-white">
-                      {user.email?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-64 border border-gray-200 bg-white shadow-xl"
-                align="end"
-                forceMount
-              >
-                <div className="flex items-center gap-3 border-b border-gray-100 p-4">
-                  <Avatar className="h-10 w-10 ring-2 ring-blue-200">
-                    <AvatarImage
-                      src={user.user_metadata?.avatar_url}
-                      alt={user.email || "User"}
-                    />
-                    <AvatarFallback className="bg-linear-to-br from-blue-500 to-blue-600 font-semibold text-white">
-                      {user.email?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col">
-                    <p className="text-sm font-semibold text-gray-900">
-                      {user.user_metadata?.full_name ||
-                        user.email?.split("@")[0]}
-                    </p>
-                    <p className="text-xs text-gray-500">{user.email}</p>
-                  </div>
-                </div>
-                <DropdownMenuItem
-                  onClick={handleProfileClick}
-                  className="transition-colors hover:bg-blue-50"
-                >
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Profile Settings</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleSignOut}
-                  className="text-red-600 transition-colors hover:bg-red-50 focus:text-red-600"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+  return (
+    <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-lg">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-sm">
+            <span className="text-base">⚽</span>
           </div>
+          <span className="text-lg font-bold tracking-tight text-slate-900">
+            The Boys
+          </span>
         </div>
+
+        <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="relative size-10 rounded-full ring-2 ring-slate-200 transition hover:ring-emerald-300"
+            >
+              <Avatar className="size-9">
+                <AvatarImage
+                  src={user.user_metadata?.avatar_url}
+                  alt={displayName}
+                />
+                <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-semibold text-white">
+                  {displayName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-60" align="end" sideOffset={8}>
+            <div className="flex items-center gap-3 p-3">
+              <Avatar className="size-10">
+                <AvatarImage
+                  src={user.user_metadata?.avatar_url}
+                  alt={displayName}
+                />
+                <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-semibold text-white">
+                  {displayName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-slate-900">
+                  {displayName}
+                </p>
+                <p className="truncate text-xs text-slate-500">{user.email}</p>
+              </div>
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleProfileClick}>
+              <User className="mr-2 size-4" />
+              Profile settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              className="text-red-600 focus:text-red-600"
+            >
+              <LogOut className="mr-2 size-4" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </nav>
   );

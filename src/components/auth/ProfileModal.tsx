@@ -97,7 +97,10 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
             </Select>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600"
+            >
               {error}
             </p>
           )}
@@ -106,7 +109,11 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={pending}>
+          <Button
+            onClick={handleSave}
+            disabled={pending}
+            className="bg-emerald-600 text-white hover:bg-emerald-700"
+          >
             {pending ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>
