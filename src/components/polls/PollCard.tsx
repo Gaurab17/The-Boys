@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle, List, Trash2, Users } from "lucide-react";
+import { CheckCircle, List, Trash2, Users, XCircle } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import {
   deletePollAction,
+  removeVoteAction,
   submitVoteAction,
 } from "@/features/polls/actions/poll.actions";
 import { formatDateOnly } from "@/lib/dates/poll-dates";
@@ -41,6 +42,7 @@ interface PollCardProps {
   votes: Vote[];
   currentUser: UserProfile;
   onVoteSaved: (vote: Vote) => void;
+  onVoteRemoved: (pollId: string) => void;
   onDeleted: (pollId: string) => void;
   onViewTeams: () => void;
 }
@@ -50,6 +52,7 @@ export function PollCard({
   votes,
   currentUser,
   onVoteSaved,
+  onVoteRemoved,
   onDeleted,
   onViewTeams,
 }: PollCardProps) {
@@ -77,6 +80,19 @@ export function PollCard({
     else setError(result.error.message);
   };
 
+  const handleRemoveVote = async () => {
+    setPending(true);
+    setError("");
+    const result = await removeVoteAction({ pollId: poll.id });
+    setPending(false);
+    if (result.success) {
+      setSelectedPosition("");
+      onVoteRemoved(poll.id);
+    } else {
+      setError(result.error.message);
+    }
+  };
+
   const handleDelete = async () => {
     setPending(true);
     setError("");
@@ -91,61 +107,82 @@ export function PollCard({
   };
 
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <CardTitle>{poll.title}</CardTitle>
-            <p className="mt-2 text-sm text-gray-500">
-              {formatDateOnly(poll.futsal_date)}
-              {poll.start_time ? ` at ${poll.start_time.slice(0, 5)}` : ""}
-            </p>
-            {poll.venue && (
-              <p className="text-sm text-gray-500">{poll.venue}</p>
-            )}
+    <Card className="group relative overflow-hidden border-slate-200 transition-shadow hover:shadow-md">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="truncate text-base">{poll.title}</CardTitle>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+              <span>{formatDateOnly(poll.futsal_date)}</span>
+              {poll.start_time && (
+                <span className="text-slate-400">
+                  {poll.start_time.slice(0, 5)}
+                </span>
+              )}
+              {poll.venue && (
+                <span className="truncate text-slate-400">{poll.venue}</span>
+              )}
+            </div>
           </div>
-          <Badge variant={isExpired ? "destructive" : "default"}>
+          <Badge
+            variant={isExpired ? "destructive" : "default"}
+            className={
+              isExpired
+                ? ""
+                : "border-emerald-200 bg-emerald-50 text-emerald-700"
+            }
+          >
             {isExpired ? "Closed" : "Open"}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {poll.description && (
-          <p className="text-sm text-gray-600">{poll.description}</p>
+          <p className="line-clamp-2 text-sm text-slate-600">
+            {poll.description}
+          </p>
         )}
-        <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-gray-600">
-            <Users className="size-4" />
-            {votes.length} votes
+
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-sm text-slate-600">
+            <Users className="size-4 text-slate-400" />
+            <span className="font-medium">{votes.length}</span> votes
           </span>
           {currentVote && (
-            <Badge variant="secondary">
-              <CheckCircle className="size-3" /> Voted
+            <Badge
+              variant="secondary"
+              className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700"
+            >
+              <CheckCircle className="size-3" />
+              Voted
             </Badge>
           )}
         </div>
 
         {!isExpired && poll.status === "scheduled" && (
-          <div className="space-y-3">
+          <div className="space-y-3 rounded-lg bg-slate-50 p-3">
             <Select
               value={selectedPosition}
               onValueChange={(value) =>
                 isPlayerPosition(value) && setSelectedPosition(value)
               }
             >
-              <SelectTrigger aria-label="Preferred position">
+              <SelectTrigger
+                aria-label="Preferred position"
+                className="bg-white"
+              >
                 <SelectValue placeholder="Choose your position" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="goalkeeper">Goalkeeper</SelectItem>
-                <SelectItem value="defender">Defender</SelectItem>
-                <SelectItem value="midfielder">Midfielder</SelectItem>
-                <SelectItem value="forward">Forward</SelectItem>
-                <SelectItem value="flexible">Flexible</SelectItem>
+                <SelectItem value="goalkeeper">🧤 Goalkeeper</SelectItem>
+                <SelectItem value="defender">🛡️ Defender</SelectItem>
+                <SelectItem value="midfielder">⚙️ Midfielder</SelectItem>
+                <SelectItem value="forward">⚡ Forward</SelectItem>
+                <SelectItem value="flexible">🔄 Flexible</SelectItem>
               </SelectContent>
             </Select>
             <Button
-              className="w-full"
+              className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
               onClick={handleVote}
               disabled={!selectedPosition || pending}
             >
@@ -155,6 +192,17 @@ export function PollCard({
                   ? "Update vote"
                   : "Submit vote"}
             </Button>
+            {currentVote && (
+              <Button
+                variant="ghost"
+                className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
+                onClick={handleRemoveVote}
+                disabled={pending}
+              >
+                <XCircle className="size-3.5" />
+                Remove vote
+              </Button>
+            )}
           </div>
         )}
 
@@ -164,43 +212,45 @@ export function PollCard({
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2">
           <Dialog open={votersOpen} onOpenChange={setVotersOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
-                <List className="size-4" />
+              <Button variant="outline" size="sm" className="flex-1 text-xs">
+                <List className="size-3.5" />
                 Voters
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Voters for {poll.title}</DialogTitle>
+                <DialogTitle>Voters — {poll.title}</DialogTitle>
                 <DialogDescription>
-                  Preferred positions for this dated poll.
+                  {votes.length} player{votes.length !== 1 ? "s" : ""} voted
                 </DialogDescription>
               </DialogHeader>
-              <div className="max-h-80 space-y-2 overflow-y-auto">
+              <div className="max-h-80 space-y-1 overflow-y-auto">
                 {votes.length === 0 ? (
-                  <p className="text-sm text-gray-500">No votes yet.</p>
+                  <p className="py-6 text-center text-sm text-slate-500">
+                    No votes yet.
+                  </p>
                 ) : (
                   votes.map((vote) => (
                     <div
                       key={vote.id}
-                      className="flex items-center gap-3 border-b border-gray-100 py-2"
+                      className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-slate-50"
                     >
-                      <Avatar className="size-9">
+                      <Avatar className="size-8">
                         <AvatarImage
                           src={vote.user_avatar ?? undefined}
                           alt=""
                         />
-                        <AvatarFallback>
+                        <AvatarFallback className="bg-slate-200 text-xs">
                           {vote.user_name.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="flex-1 text-sm font-medium">
+                      <span className="flex-1 text-sm font-medium text-slate-700">
                         {vote.user_name}
                       </span>
-                      <Badge variant="outline" className="capitalize">
+                      <Badge variant="outline" className="text-xs capitalize">
                         {vote.position}
                       </Badge>
                     </div>
@@ -209,7 +259,12 @@ export function PollCard({
               </div>
             </DialogContent>
           </Dialog>
-          <Button variant="outline" onClick={onViewTeams}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 text-xs"
+            onClick={onViewTeams}
+          >
             View teams
           </Button>
         </div>
@@ -218,26 +273,26 @@ export function PollCard({
           <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <DialogTrigger asChild>
               <Button
-                variant="outline"
-                className="w-full border-red-200 text-red-700 hover:bg-red-50"
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
               >
-                <Trash2 className="size-4" />
+                <Trash2 className="size-3.5" />
                 Delete poll
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Delete {poll.title}?</DialogTitle>
+                <DialogTitle>Delete &quot;{poll.title}&quot;?</DialogTitle>
                 <DialogDescription>
                   {formatDateOnly(poll.futsal_date)} · {participantCount}{" "}
-                  participants · {votes.length} votes. This removes the poll
-                  from normal views but retains its history.
+                  participants · {votes.length} votes
                 </DialogDescription>
               </DialogHeader>
-              <p className="text-sm font-medium text-red-700">
-                This destructive action cannot be undone from the app.
+              <p className="text-sm text-red-600">
+                This action cannot be undone from the app.
               </p>
-              <DialogFooter>
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" onClick={() => setDeleteOpen(false)}>
                   Cancel
                 </Button>
@@ -246,7 +301,7 @@ export function PollCard({
                   onClick={handleDelete}
                   disabled={pending}
                 >
-                  {pending ? "Deleting..." : "Delete poll"}
+                  {pending ? "Deleting..." : "Delete"}
                 </Button>
               </DialogFooter>
             </DialogContent>

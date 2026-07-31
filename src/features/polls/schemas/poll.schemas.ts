@@ -33,6 +33,7 @@ export const voteSchema = z.object({
   pollId: uuidSchema,
   position: z.enum(PLAYER_POSITIONS),
 });
+export const removeVoteSchema = z.object({ pollId: uuidSchema });
 export const generateTeamsSchema = z.object({
   pollId: uuidSchema,
   teamCount: z.number().int().positive().max(20).optional(),

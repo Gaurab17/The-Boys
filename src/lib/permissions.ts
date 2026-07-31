@@ -1,7 +1,7 @@
 import type { UserRole } from "@/types/database";
 
-export function canCreateSession(_role: UserRole) {
-  return true;
+export function canCreateSession(role: UserRole) {
+  return role === "ADMIN";
 }
 
 export function canEditSession(role: UserRole) {

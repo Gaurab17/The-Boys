@@ -10,6 +10,7 @@ import { canCreateSession, canDeleteSession } from "@/lib/permissions";
 import { requireActor } from "@/server/auth";
 import {
   createPoll,
+  deleteVote,
   getActivePollById,
   saveVote,
   softDeletePoll,
@@ -19,6 +20,7 @@ import type { Poll, Vote } from "@/types/database";
 import {
   createPollSchema,
   deletePollSchema,
+  removeVoteSchema,
   voteSchema,
 } from "../schemas/poll.schemas";
 
@@ -78,6 +80,30 @@ export async function submitVoteAction(
     return { success: true, data: vote };
   } catch (error) {
     logger.error("Vote submission failed", error, { action: "vote.save" });
+    return toActionError(error);
+  }
+}
+
+export async function removeVoteAction(
+  input: unknown,
+): Promise<ActionResult<{ pollId: string }>> {
+  try {
+    const { pollId } = removeVoteSchema.parse(input);
+    const { client, profile } = await requireActor();
+    const poll = await getActivePollById(client, pollId);
+    if (!poll) throw new AppError("NOT_FOUND", "This poll no longer exists.");
+    if (!poll.is_active || poll.status !== "scheduled") {
+      throw new AppError("CONFLICT", "Voting is closed for this poll.");
+    }
+    if (new Date(poll.expires_at) < new Date()) {
+      throw new AppError("CONFLICT", "Voting has expired for this poll.");
+    }
+
+    await deleteVote(client, pollId, profile.id);
+    revalidatePath("/");
+    return { success: true, data: { pollId } };
+  } catch (error) {
+    logger.error("Vote removal failed", error, { action: "vote.remove" });
     return toActionError(error);
   }
 }

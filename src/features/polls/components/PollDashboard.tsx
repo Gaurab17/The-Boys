@@ -117,6 +117,14 @@ export function PollDashboard({
     if (selectedPoll?.id === vote.poll_id) openTeams(selectedPoll, nextVotes);
   };
 
+  const handleVoteRemoved = (pollId: string) => {
+    const nextVotes = votes.filter(
+      (vote) => vote.poll_id !== pollId || vote.user_id !== currentUser.id,
+    );
+    setVotes(nextVotes);
+    if (selectedPoll?.id === pollId) openTeams(selectedPoll, nextVotes);
+  };
+
   const handleDeleted = (pollId: string) => {
     const next = removePollFromState(polls, pollId, selectedPollId);
     setPolls(next.polls);
@@ -147,16 +155,16 @@ export function PollDashboard({
 
   if (selectedPoll) {
     return (
-      <section className="mx-auto max-w-6xl space-y-6">
+      <section className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm text-gray-500">Teams for</p>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <p className="text-sm font-medium text-slate-500">Teams for</p>
+            <h1 className="text-2xl font-bold text-slate-900">
               {selectedPoll.title}
             </h1>
           </div>
           <Button variant="outline" onClick={() => setSelectedPollId(null)}>
-            Back to polls
+            ← Back to polls
           </Button>
         </div>
         {teamError && (
@@ -175,28 +183,40 @@ export function PollDashboard({
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-8">
-      <header className="flex flex-col gap-4 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 text-sm font-semibold text-blue-700">The Boys</p>
-          <h1 className="text-3xl font-bold text-gray-950">Futsal sessions</h1>
-          <p className="mt-2 text-gray-600">
-            Attendance, preferred positions, and fair teams in one place.
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Futsal Sessions
+          </h1>
+          <p className="mt-1 text-slate-500">
+            Vote for your position and let the app handle fair team generation.
           </p>
         </div>
-        <Button onClick={() => setShowCreatePoll(true)}>
-          <Plus className="size-4" />
-          New poll
-        </Button>
+        {currentUser.role === "ADMIN" && (
+          <Button
+            onClick={() => setShowCreatePoll(true)}
+            className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+          >
+            <Plus className="size-4" />
+            New poll
+          </Button>
+        )}
       </header>
 
       {polls.length === 0 ? (
-        <Card>
-          <CardContent className="py-14 text-center">
-            <Target className="mx-auto mb-4 size-10 text-gray-400" />
-            <h2 className="font-semibold text-gray-900">No futsal polls yet</h2>
-            <p className="mt-1 text-sm text-gray-500">
-              The next dated session will appear here.
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center py-16">
+            <div className="flex size-14 items-center justify-center rounded-full bg-slate-100">
+              <Target className="size-7 text-slate-400" />
+            </div>
+            <h2 className="mt-4 font-semibold text-slate-900">
+              No sessions yet
+            </h2>
+            <p className="mt-1 max-w-sm text-center text-sm text-slate-500">
+              {currentUser.role === "ADMIN"
+                ? "Create a new poll to start collecting positions for the next futsal session."
+                : "An admin will create the next session. Check back soon!"}
             </p>
           </CardContent>
         </Card>
@@ -204,16 +224,16 @@ export function PollDashboard({
         sections.map((section) =>
           section.polls.length > 0 ? (
             <div key={section.title} className="space-y-4">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="size-5 text-blue-700" />
-                <h2 className="text-lg font-semibold text-gray-900">
+              <div className="flex items-center gap-2.5">
+                <CalendarDays className="size-5 text-emerald-600" />
+                <h2 className="text-base font-semibold text-slate-800">
                   {section.title}
                 </h2>
-                <span className="text-sm text-gray-500">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                   {section.polls.length}
                 </span>
               </div>
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
                 {section.polls.map((poll) => (
                   <PollCard
                     key={poll.id}
@@ -221,6 +241,7 @@ export function PollDashboard({
                     votes={votes.filter((vote) => vote.poll_id === poll.id)}
                     currentUser={currentUser}
                     onVoteSaved={handleVoteSaved}
+                    onVoteRemoved={handleVoteRemoved}
                     onDeleted={handleDeleted}
                     onViewTeams={() => openTeams(poll)}
                   />
@@ -232,11 +253,11 @@ export function PollDashboard({
       )}
 
       <Dialog open={showCreatePoll} onOpenChange={setShowCreatePoll}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Create a futsal poll</DialogTitle>
             <DialogDescription>
-              Choose the session date before collecting positions.
+              Set the session details and start collecting positions.
             </DialogDescription>
           </DialogHeader>
           <CreatePollForm

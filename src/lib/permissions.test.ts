@@ -7,14 +7,11 @@ import {
 } from "./permissions";
 
 describe("permissions", () => {
-  it("allows all users to create sessions", () => {
+  it("restricts create, delete, and team management to admins", () => {
     expect(canCreateSession("ADMIN")).toBe(true);
-    expect(canCreateSession("USER")).toBe(true);
-  });
-
-  it("restricts delete and team management to admins", () => {
     expect(canDeleteSession("ADMIN")).toBe(true);
     expect(canManageTeams("ADMIN")).toBe(true);
+    expect(canCreateSession("USER")).toBe(false);
     expect(canDeleteSession("USER")).toBe(false);
     expect(canManageTeams("USER")).toBe(false);
   });

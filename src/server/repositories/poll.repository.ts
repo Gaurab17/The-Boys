@@ -163,6 +163,21 @@ export async function saveVote(
   return data;
 }
 
+export async function deleteVote(
+  client: Client,
+  pollId: string,
+  userId: string,
+) {
+  const { error } = await client
+    .from("votes")
+    .delete()
+    .eq("poll_id", pollId)
+    .eq("user_id", userId);
+
+  if (error)
+    throw new AppError("DATABASE_ERROR", "Unable to remove your vote.", error);
+}
+
 export async function softDeletePoll(
   client: Client,
   pollId: string,
