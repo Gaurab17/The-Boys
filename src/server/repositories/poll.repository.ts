@@ -183,33 +183,27 @@ export async function softDeletePoll(
   pollId: string,
   userId: string,
 ) {
-  const { data, error } = await client
+  const now = new Date().toISOString();
+  const { error } = await client
     .from("polls")
     .update({
-      deleted_at: new Date().toISOString(),
+      deleted_at: now,
       deleted_by: userId,
       is_active: false,
       status: "archived",
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     })
     .eq("id", pollId)
-    .is("deleted_at", null)
-    .select("id")
-    .maybeSingle();
+    .is("deleted_at", null);
 
-  if (!error) {
-    if (!data) throw new AppError("NOT_FOUND", "This poll no longer exists.");
-    return;
-  }
+  if (!error) return;
 
   // Migration not yet applied — fall back to just deactivating
-  const { data: legacyData, error: legacyError } = await client
+  const { error: legacyError } = await client
     .from("polls")
-    .update({ is_active: false, updated_at: new Date().toISOString() })
+    .update({ is_active: false, updated_at: now })
     .eq("id", pollId)
-    .eq("is_active", true)
-    .select("id")
-    .maybeSingle();
+    .eq("is_active", true);
 
   if (legacyError)
     throw new AppError(
@@ -217,6 +211,4 @@ export async function softDeletePoll(
       "Unable to delete the poll.",
       legacyError,
     );
-  if (!legacyData)
-    throw new AppError("NOT_FOUND", "This poll no longer exists.");
 }
