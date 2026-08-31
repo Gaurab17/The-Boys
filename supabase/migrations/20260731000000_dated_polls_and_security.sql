@@ -61,7 +61,7 @@ alter table public.users enable row level security;
 drop policy if exists "authenticated read active polls" on public.polls;
 create policy "authenticated read active polls" on public.polls
   for select to authenticated
-  using (deleted_at is null);
+  using (deleted_at is null or public.is_admin());
 drop policy if exists "admins create polls" on public.polls;
 create policy "admins create polls" on public.polls
   for insert to authenticated
