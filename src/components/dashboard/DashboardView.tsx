@@ -16,6 +16,7 @@ import { UpcomingTimeline } from "./UpcomingTimeline";
 import { ActivityFeed } from "./ActivityFeed";
 import { PlayerAvatarGroup } from "./PlayerAvatarGroup";
 import { CreateSessionDialog } from "./CreateSessionDialog";
+import { DeleteSessionDialog } from "./DeleteSessionDialog";
 
 import type { Poll, Vote, UserProfile, Team } from "@/types/database";
 import type { Position } from "@/lib/mock-data";
@@ -39,6 +40,7 @@ import {
 } from "@/features/polls/actions/poll.actions";
 import { saveTeamsAction } from "@/features/teams/actions/team.actions";
 import { generateTeams } from "@/features/team-generation/services/generate-teams";
+import { canDeleteSession } from "@/lib/permissions";
 
 interface DashboardViewProps {
   currentUser: UserProfile;
@@ -75,10 +77,12 @@ export function DashboardView({
 
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createOpen, setCreateOpen] = useState(false);
+  const [sessionToDelete, setSessionToDelete] = useState<Poll | null>(null);
   const [generating, setGenerating] = useState(false);
   const [voteError, setVoteError] = useState("");
 
   const isAdmin = currentUser.role === "ADMIN";
+  const canDelete = canDeleteSession(currentUser.role);
   const userName = currentUser.name;
   const userInitials = getInitials(userName);
 
@@ -213,6 +217,18 @@ export function DashboardView({
     startTransition(() => router.refresh());
   };
 
+  const openDeleteSession = (pollId: string) => {
+    const poll = polls.find((p) => p.id === pollId);
+    if (poll) setSessionToDelete(poll);
+  };
+
+  const handleSessionDeleted = (pollId: string) => {
+    setPolls((cur) => cur.filter((p) => p.id !== pollId));
+    setVotes((cur) => cur.filter((v) => v.poll_id !== pollId));
+    setTeams((cur) => cur.filter((t) => t.poll_id !== pollId));
+    startTransition(() => router.refresh());
+  };
+
   // ── Tab views ─────────────────────────────────────────────────────────────
   const renderTabContent = () => {
     if (activeTab === "sessions") {
@@ -242,7 +258,11 @@ export function DashboardView({
                 All Sessions
               </h1>
             </div>
-            <UpcomingTimeline sessions={sessionEntries} />
+            <UpcomingTimeline
+              sessions={sessionEntries}
+              canDelete={canDelete}
+              onDeleteSession={openDeleteSession}
+            />
           </motion.div>
         </motion.div>
       );
@@ -569,6 +589,11 @@ export function DashboardView({
                       confirmedPlayers={confirmedPlayers}
                       onConfirm={() => handleAttendanceChange("in")}
                       onChoosePosition={() => {}}
+                      onDelete={
+                        canDelete
+                          ? () => openDeleteSession(featuredPoll.id)
+                          : undefined
+                      }
                     />
                   </motion.div>
                 )}
@@ -711,7 +736,11 @@ export function DashboardView({
 
             {/* ── Upcoming timeline ── */}
             <motion.div variants={STAGGER.item}>
-              <UpcomingTimeline sessions={sessionEntries} />
+              <UpcomingTimeline
+                sessions={sessionEntries}
+                canDelete={canDelete}
+                onDeleteSession={openDeleteSession}
+              />
             </motion.div>
           </>
         )}
@@ -735,6 +764,13 @@ export function DashboardView({
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreated={handleSessionCreated}
+      />
+
+      <DeleteSessionDialog
+        poll={sessionToDelete}
+        isOpen={sessionToDelete !== null}
+        onClose={() => setSessionToDelete(null)}
+        onDeleted={handleSessionDeleted}
       />
 
       <main

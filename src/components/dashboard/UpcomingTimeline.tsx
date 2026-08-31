@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { MapPin, Clock, ChevronRight, Users } from "lucide-react";
 import type { SessionStatus } from "@/lib/mock-data";
+import { SessionAdminMenu } from "./SessionAdminMenu";
 
 interface SessionEntry {
   id: string;
@@ -19,6 +20,8 @@ interface SessionEntry {
 
 interface UpcomingTimelineProps {
   sessions: SessionEntry[];
+  canDelete?: boolean;
+  onDeleteSession?: (sessionId: string) => void;
 }
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
@@ -60,7 +63,11 @@ const GROUP_LABELS: Record<string, string> = {
   later: "Later",
 };
 
-export function UpcomingTimeline({ sessions }: UpcomingTimelineProps) {
+export function UpcomingTimeline({
+  sessions,
+  canDelete = false,
+  onDeleteSession,
+}: UpcomingTimelineProps) {
   const groups: Record<string, SessionEntry[]> = {};
   for (const s of sessions) {
     if (!groups[s.group]) groups[s.group] = [];
@@ -198,10 +205,16 @@ export function UpcomingTimeline({ sessions }: UpcomingTimelineProps) {
                       </span>
                     </div>
 
-                    <ChevronRight
-                      className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-                      style={{ color: "#6f6975" }}
-                    />
+                    {canDelete && onDeleteSession ? (
+                      <SessionAdminMenu
+                        onDelete={() => onDeleteSession(session.id)}
+                      />
+                    ) : (
+                      <ChevronRight
+                        className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                        style={{ color: "#6f6975" }}
+                      />
+                    )}
                   </motion.div>
                 );
               })}

@@ -29,6 +29,7 @@ import {
   submitVoteAction,
 } from "@/features/polls/actions/poll.actions";
 import { formatDateOnly } from "@/lib/dates/poll-dates";
+import { canDeleteSession } from "@/lib/permissions";
 import {
   isPlayerPosition,
   type PlayerPosition,
@@ -269,7 +270,7 @@ export function PollCard({
           </Button>
         </div>
 
-        {currentUser.role === "ADMIN" && (
+        {canDeleteSession(currentUser.role) && (
           <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <DialogTrigger asChild>
               <Button

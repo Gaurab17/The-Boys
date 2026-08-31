@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { MapPin, Clock, ChevronRight, Users } from "lucide-react";
 import type { MockPlayer } from "@/lib/mock-data";
 import { PlayerAvatarGroup } from "./PlayerAvatarGroup";
+import { SessionAdminMenu } from "./SessionAdminMenu";
 
 interface FeaturedMatchProps {
   title: string;
@@ -18,6 +19,7 @@ interface FeaturedMatchProps {
   confirmedPlayers: MockPlayer[];
   onConfirm: () => void;
   onChoosePosition: () => void;
+  onDelete?: () => void;
 }
 
 export function FeaturedMatch({
@@ -33,6 +35,7 @@ export function FeaturedMatch({
   confirmedPlayers,
   onConfirm,
   onChoosePosition,
+  onDelete,
 }: FeaturedMatchProps) {
   const progress = confirmedCount / totalSlots;
 
@@ -80,17 +83,19 @@ export function FeaturedMatch({
             </h2>
           </div>
 
-          {/* Editorial date */}
-          <div className="hidden text-right sm:block">
-            <p
-              className="text-4xl leading-none font-black tracking-tight"
-              style={{
-                color: "rgba(255,255,255,0.12)",
-                fontFamily: "var(--font-display)",
-              }}
-            >
-              {shortDate}
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="hidden text-right sm:block">
+              <p
+                className="text-4xl leading-none font-black tracking-tight"
+                style={{
+                  color: "rgba(255,255,255,0.12)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                {shortDate}
+              </p>
+            </div>
+            {onDelete && <SessionAdminMenu onDelete={onDelete} />}
           </div>
         </div>
 
