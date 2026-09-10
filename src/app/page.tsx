@@ -19,11 +19,7 @@ export default async function Home() {
   const { data } = await client.auth.getUser();
 
   if (!data.user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <GoogleAuth />
-      </div>
-    );
+    return <GoogleAuth />;
   }
 
   // Load all dashboard data in parallel; degrade gracefully on failures.
