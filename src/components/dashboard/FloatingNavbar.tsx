@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Plus,
   X,
   Menu,
+  ListChecks,
 } from "lucide-react";
 
 interface FloatingNavbarProps {
@@ -119,6 +121,19 @@ export function FloatingNavbar({
           {/* Right side */}
           <div className="flex items-center gap-2">
             {isAdmin && (
+              <Link
+                href="/quick-teams"
+                className="hidden items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors hover:bg-white/[0.06] md:flex"
+                style={{
+                  color: "#f0d58a",
+                  border: "1px solid rgba(214,173,69,0.35)",
+                }}
+              >
+                <ListChecks className="size-3.5" />
+                Quick Teams
+              </Link>
+            )}
+            {isAdmin && (
               <button
                 onClick={onCreateSession}
                 className="hidden items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-white transition-all hover:opacity-90 md:flex"
@@ -206,6 +221,19 @@ export function FloatingNavbar({
                   </button>
                 );
               })}
+              {isAdmin && (
+                <Link
+                  href="/quick-teams"
+                  className="mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold"
+                  style={{
+                    color: "#f0d58a",
+                    background: "rgba(214,173,69,0.1)",
+                  }}
+                >
+                  <ListChecks className="size-4" />
+                  Quick Teams
+                </Link>
+              )}
               {isAdmin && (
                 <button
                   onClick={() => {

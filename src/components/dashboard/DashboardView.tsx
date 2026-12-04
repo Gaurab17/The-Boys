@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
-import { Zap } from "lucide-react";
+import { ListChecks, Zap } from "lucide-react";
 
 import { FloatingNavbar } from "./FloatingNavbar";
 import { MobileBottomNav } from "./MobileBottomNav";
@@ -295,6 +296,27 @@ export function DashboardView({
                 Teams
               </h1>
             </div>
+            {isAdmin && (
+              <Link
+                href="/quick-teams"
+                className="mb-2 flex items-center justify-between gap-3 rounded-[18px] border px-4 py-3.5 transition-colors hover:bg-white/[0.04]"
+                style={{
+                  borderColor: "rgba(214,173,69,0.35)",
+                  background: "rgba(214,173,69,0.07)",
+                }}
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#f7f5f8]">
+                    Quick Teams
+                  </p>
+                  <p className="text-xs text-[#a8a3ad]">
+                    Paste names from the group poll, split into teams, share an
+                    image.
+                  </p>
+                </div>
+                <ListChecks className="size-5 shrink-0 text-[#d6ad45]" />
+              </Link>
+            )}
           </motion.div>
 
           {featuredPoll ? (
