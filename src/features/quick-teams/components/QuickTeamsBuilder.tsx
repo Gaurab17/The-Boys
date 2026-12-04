@@ -184,6 +184,15 @@ function QuickTeamsBuilder() {
         removedCount={removedCount}
         teamCount={teamCount}
         onTextChange={(rawText) => update({ rawText, teamCount: null })}
+        onAppendText={(text) =>
+          setDraft((current) => ({
+            ...current,
+            rawText: current.rawText.trim()
+              ? `${current.rawText.trimEnd()}\n${text}`
+              : text,
+            teamCount: null,
+          }))
+        }
         onToggleKeeper={(player) => {
           update({
             keeperOverrides: {

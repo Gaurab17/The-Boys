@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildTeams, suggestTeamCount, type QuickPlayer } from "./build-teams";
+import { cleanOcrText } from "./ocr-cleanup";
 import { parseNames } from "./parse-names";
 import { movePlayer, sharedKeeperTeams, swapPlayers } from "./team-edits";
 
@@ -209,6 +210,55 @@ describe("team edits", () => {
   it("lists teams sharing a keeper", () => {
     expect(sharedKeeperTeams(teams, first!).map((t) => t.id)).toEqual([
       second!.id,
+    ]);
+  });
+});
+
+describe("cleanOcrText", () => {
+  it("keeps names and headings, drops screenshot noise", () => {
+    const raw = [
+      "9:41 4 LTE",
+      "< Back Votes",
+      "Who is coming for futsal this Friday night?",
+      "Playing 12 votes",
+      "@ Gaurab Shrestha",
+      "© Ram",
+      "Shyam ✓",
+      "Keeper (2 votes)",
+      "& Rohit",
+      "|||| ~~",
+      "Close",
+    ].join("\n");
+    expect(cleanOcrText(raw).split("\n")).toEqual([
+      "Playing 12 votes",
+      "Gaurab Shrestha",
+      "Ram",
+      "Shyam",
+      "Keeper 2 votes",
+      "Rohit",
+    ]);
+  });
+
+  it("strips avatar glyphs read as letters but keeps KC", () => {
+    const raw =
+      "(a Sita Kumari\nee Suman\nFc Rojan\n(4 Sujan\ne Kiran\nKC Ram\nLTE nnn";
+    expect(cleanOcrText(raw).split("\n")).toEqual([
+      "Sita Kumari",
+      "Suman",
+      "Rojan",
+      "Sujan",
+      "Kiran",
+      "KC Ram",
+    ]);
+  });
+
+  it("feeds headings into the parser", () => {
+    const parsed = parseNames(
+      cleanOcrText("Playing 3 votes\n@ Ram\nKeeper 1 vote\n© Rohit"),
+    );
+    expect(parsed.map((p) => [p.name, p.keeperHint])).toEqual([
+      ["Ram", false],
+      ["Rohit", true],
     ]);
   });
 });
