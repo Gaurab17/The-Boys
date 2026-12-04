@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildTeams, suggestTeamCount, type QuickPlayer } from "./build-teams";
-import { cleanOcrText } from "./ocr-cleanup";
-import { parseNames } from "./parse-names";
+import { cleanOcrText, pickNameLines, type OcrLine } from "./ocr-cleanup";
+import { isPollHeading, parseNames } from "./parse-names";
 import { movePlayer, sharedKeeperTeams, swapPlayers } from "./team-edits";
 
 function roster(outfield: number, keepers: number): QuickPlayer[] {
@@ -260,5 +260,46 @@ describe("cleanOcrText", () => {
       ["Ram", false],
       ["Rohit", true],
     ]);
+  });
+});
+
+describe("pickNameLines", () => {
+  function line(text: string, y0: number, x0: number): OcrLine {
+    let x = x0;
+    return {
+      text,
+      y0,
+      words: text.split(" ").map((word) => {
+        const entry = { text: word, x0: x };
+        x += word.length * 20 + 10;
+        return entry;
+      }),
+    };
+  }
+
+  it("keeps the aligned name column and headings, drops the title", () => {
+    const lines = [
+      line("Futsal Friday", 40, 48),
+      line("The Boys", 10, 400),
+      line("Playing 3 votes", 90, 48),
+      line("@ Ram", 130, 118),
+      line("Shyam", 170, 150),
+      line("Hari Bahadur", 210, 152),
+      line("Keeper 1 vote", 250, 48),
+      line("Rohit", 290, 149),
+    ];
+    expect(pickNameLines(lines, isPollHeading, 20).split("\n")).toEqual([
+      "Playing 3 votes",
+      "Ram",
+      "Shyam",
+      "Hari Bahadur",
+      "Keeper 1 vote",
+      "Rohit",
+    ]);
+  });
+
+  it("keeps everything when there is only one name", () => {
+    const lines = [line("Ram", 10, 150)];
+    expect(pickNameLines(lines, isPollHeading, 20)).toBe("Ram");
   });
 });

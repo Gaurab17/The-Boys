@@ -63,6 +63,13 @@ function headerSection(text: string, hasColon: boolean): Section | null {
   return null;
 }
 
+/** True for poll option headings such as "Keeper · 2 votes" or "Playing:". */
+export function isPollHeading(text: string) {
+  const inline = /^([^:]{1,40}):/u.exec(text);
+  if (inline && headerSection(inline[1] ?? "", true)) return true;
+  return headerSection(text, false) !== null;
+}
+
 function cleanName(text: string): ParsedName | null {
   const withoutPrefix = text.replace(LIST_PREFIX, "");
   const keeperHint = KEEPER_MARKER.test(withoutPrefix);

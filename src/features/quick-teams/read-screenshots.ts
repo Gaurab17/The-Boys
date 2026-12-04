@@ -1,4 +1,5 @@
-import { cleanOcrText } from "./ocr-cleanup";
+import { pickNameLines, type OcrLine } from "./ocr-cleanup";
+import { isPollHeading } from "./parse-names";
 
 const TARGET_MIN_WIDTH = 1400;
 
@@ -57,8 +58,21 @@ export async function readScreenshots(
     for (const [index, file] of files.entries()) {
       onProgress(index, files.length);
       const image = await prepareImage(file);
-      const { data } = await worker.recognize(image);
-      texts.push(cleanOcrText(data.text));
+      const { data } = await worker.recognize(image, {}, { blocks: true });
+      const lines: OcrLine[] = (data.blocks ?? []).flatMap((block) =>
+        block.paragraphs.flatMap((paragraph) =>
+          paragraph.lines.map((line) => ({
+            text: line.text,
+            y0: line.bbox.y0,
+            words: line.words.map((word) => ({
+              text: word.text,
+              x0: word.bbox.x0,
+            })),
+          })),
+        ),
+      );
+      // ~2% of the width absorbs OCR jitter in where a name starts.
+      texts.push(pickNameLines(lines, isPollHeading, image.width * 0.02));
     }
     onProgress(files.length, files.length);
     return texts.filter(Boolean).join("\n");
