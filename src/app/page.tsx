@@ -11,6 +11,7 @@ import {
   getUserProfile,
   getUserProfiles,
 } from "@/server/repositories/user.repository";
+import { getDevBypassUser } from "@/server/dev-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,17 @@ export default async function Home() {
   const client = await createClient();
   const { data } = await client.auth.getUser();
 
-  if (!data.user) {
+  const devUser = data.user ? null : getDevBypassUser();
+  const authUser = data.user;
+  if (!authUser && !devUser) {
     return <GoogleAuth />;
   }
+  const userId = authUser?.id ?? devUser?.id ?? "";
 
   // Load all dashboard data in parallel; degrade gracefully on failures.
   const [pollsResult, profileResult, usersResult] = await Promise.allSettled([
     getActivePolls(client),
-    getUserProfile(client, data.user.id),
+    getUserProfile(client, userId),
     getUserProfiles(client),
   ]);
 
@@ -45,22 +49,23 @@ export default async function Home() {
   if (profileResult.status === "rejected") {
     logger.error("getUserProfile failed", profileResult.reason, {
       action: "dashboard.load",
-      userId: data.user.id,
+      userId,
     });
   }
 
-  const meta = data.user.user_metadata;
+  const meta = authUser?.user_metadata ?? {};
   const fallbackName =
     (typeof meta.full_name === "string" && meta.full_name) ||
-    data.user.email?.split("@")[0] ||
+    authUser?.email?.split("@")[0] ||
     "Player";
 
   const currentUser =
-    profileResult.status === "fulfilled" && profileResult.value
+    devUser ??
+    (profileResult.status === "fulfilled" && profileResult.value
       ? profileResult.value
       : {
-          id: data.user.id,
-          email: data.user.email ?? "",
+          id: userId,
+          email: authUser?.email ?? "",
           name: fallbackName,
           position: "midfielder" as const,
           avatar_url:
@@ -68,7 +73,7 @@ export default async function Home() {
           role: "USER" as const,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        };
+        });
 
   return (
     <DashboardView
